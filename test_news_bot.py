@@ -69,8 +69,10 @@ class FeedTest(unittest.TestCase):
             found, failed = bot.collect(now=NOW, fetch=flaky, retry_wait=0)
         self.assertEqual(len(found), 1)
         self.assertEqual(len(calls), len(bot.FEEDS) + 1)
-        self.assertTrue(bot.transient(http_error(503)))
-        self.assertFalse(bot.transient(http_error(404)))
+        for code, expected in ((503, True), (404, False)):
+            err = http_error(code)
+            self.assertEqual(bot.transient(err), expected)
+            err.close()
 
     def test_atom_feed(self):
         raw = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title>'
