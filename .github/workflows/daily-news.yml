@@ -2,7 +2,7 @@ name: Ban tin
 
 on:
   schedule:
-    - cron: "47 23,4,11 * * *"   # 06:47, 11:47, 18:47 gio Viet Nam
+    - cron: "10 0,7,12 * * *"   # 07:10, 14:10, 19:10 gio Viet Nam
   workflow_dispatch:         # nut "Run workflow" de chay thu
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8        # bot tu dung sau 6 phut Gemini; tranh treo ton phut chay
     steps:
       - uses: actions/checkout@v5
       - name: Kiem tra
