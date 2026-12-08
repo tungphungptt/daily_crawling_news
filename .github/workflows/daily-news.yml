@@ -6,7 +6,11 @@ on:
   workflow_dispatch:         # nut "Run workflow" de chay thu
 
 permissions:
-  contents: read
+  contents: write            # de luu sent_history.json
+
+concurrency:
+  group: daily-news
+  cancel-in-progress: false
 
 jobs:
   send:
@@ -17,8 +21,24 @@ jobs:
       - name: Kiem tra
         run: python3 -m unittest -v
       - name: Gui ban tin
+        id: send
         run: python3 news_bot.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+      - name: Luu lich su tin da gui
+        if: always() && steps.send.outcome != 'skipped'
+        run: |
+          [ -f sent_history.json ] || { echo "Chua gui Telegram, khong co lich su"; exit 0; }
+          git add sent_history.json
+          git diff --cached --quiet && { echo "Lich su khong doi"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Cap nhat lich su tin da gui"
+          for i in 1 2 3; do
+            git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          echo "Khong luu duoc lich su"; exit 1

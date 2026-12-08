@@ -1,14 +1,18 @@
 """Chạy: python3 -m unittest -v (không cần mạng, dùng dữ liệu giả)."""
 import io
 import json
+import os
+import tempfile
 import unittest
 import urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import news_bot as bot
 
 NOW = datetime(2026, 12, 8, 23, 47, tzinfo=timezone.utc)
+FRESH = "Tue, 08 Dec 2026 20:00:00 GMT"
+OLD = "Sun, 06 Dec 2026 20:00:00 GMT"
 
 
 def rss(*items):
@@ -16,10 +20,6 @@ def rss(*items):
         f"<item><title>{t}</title><link>{u}</link><pubDate>{d}</pubDate>"
         f"<description>mo ta</description></item>" for t, u, d in items)
     return f"<rss><channel>{body}</channel></rss>".encode()
-
-
-FRESH = "Tue, 08 Dec 2026 20:00:00 GMT"
-OLD = "Sun, 06 Dec 2026 20:00:00 GMT"
 
 
 def fake_fetch(url):
@@ -33,16 +33,25 @@ def fake_fetch(url):
     raise OSError("nguon gia bi loi")
 
 
-def items():
+def items(seen=()):
     with mock.patch("sys.stderr", new=io.StringIO()):
-        return bot.collect(now=NOW, fetch=fake_fetch)
+        return bot.collect(now=NOW, fetch=fake_fetch, seen=seen)[0]
 
 
-class BotTest(unittest.TestCase):
+def http_error(code, body=b""):
+    return urllib.error.HTTPError("https://x", code, "err", {}, io.BytesIO(body))
+
+
+def quiet():
+    return mock.patch("sys.stderr", new=io.StringIO())
+
+
+class FeedTest(unittest.TestCase):
     def test_collect_filters_old_and_duplicates(self):
-        found = items()
-        self.assertEqual(len(found), 2)
+        with quiet():
+            found, failed = bot.collect(now=NOW, fetch=fake_fetch)
         self.assertEqual([i["id"] for i in found], [1, 2])
+        self.assertEqual(len(failed), len(bot.FEEDS) - 3)
 
     def test_atom_feed(self):
         raw = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title>'
@@ -51,27 +60,87 @@ class BotTest(unittest.TestCase):
         self.assertEqual(bot.parse_feed(raw, "Công nghệ", "X")[0]["link"],
                          "https://d.example/1")
 
+    def test_vietnamese_short_words_kept(self):
+        self.assertIn("mỹ", bot.words("Mỹ áp thuế với hàng Việt Nam"))
+        self.assertNotIn("với", bot.words("Mỹ áp thuế với hàng Việt Nam"))
+
+    def test_history_skips_stories_sent_before(self):
+        seen = [{"link": "https://a.example/1", "title": "x", "date": ""},
+                {"link": "https://z.example", "title": "New chip memory prices rise",
+                 "date": ""}]
+        self.assertEqual(items(seen), [])
+
+    def test_history_load_save_and_prune(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "h.json")
+            self.assertEqual(bot.load_history(path, NOW), [])
+            old = [{"date": (NOW - timedelta(days=20)).isoformat(), "link": "a", "title": "a"}]
+            bot.save_history(path, old, items()[:1], NOW)
+            self.assertEqual(len(json.load(open(path, encoding="utf-8"))), 2)
+            kept = bot.load_history(path, NOW)
+            self.assertEqual([k["link"] for k in kept], ["https://a.example/1"])
+            with open(path, "w") as f:
+                f.write("hỏng")
+            with quiet():
+                self.assertEqual(bot.load_history(path, NOW), [])
+
+
+class SummaryTest(unittest.TestCase):
     def test_links_come_from_feed_not_model(self):
-        answer = {"Thế giới": [{"text": "Tin <b>giả</b>", "ids": [1]},
-                               {"text": "Không có nguồn", "ids": [999]}]}
-        digest = bot.build_digest(items(), "key", ask=lambda *a: answer, now=NOW)
-        self.assertIn("https://a.example/1", digest.replace("b.example", "a.example"))
-        self.assertNotIn("Không có nguồn", digest)
+        answer = {"Thế giới": [{"text": "Tin <b>giả</b>", "ids": ["1"]}],
+                  "Công nghệ": [{"text": "Chip", "ids": [2]}]}
+        digest, used, note = bot.build_digest(items(), "key", now=NOW,
+                                              ask=lambda *a: answer)
+        self.assertIn("https://a.example/1", digest)
         self.assertIn("Tin giả", digest)
         self.assertIn("09/12/2026", digest)  # giờ Việt Nam
+        self.assertEqual(len(used), 2)
+        self.assertIsNone(note)
 
-    def test_tries_next_model_then_falls_back(self):
+    def test_bad_answer_is_sent_back_once(self):
+        prompts = []
+        good = {"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}
+
+        def ask(model, prompt, key):
+            prompts.append(prompt)
+            return {"Thế giới": [{"text": "A", "ids": [999]}]} if len(prompts) == 1 else good
+
+        with quiet():
+            digest, _, note = bot.build_digest(items(), "key", now=NOW, ask=ask)
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("id 999", prompts[1])
+        self.assertIsNone(note)
+
+    def test_malformed_answers_do_not_crash(self):
+        for answer in ([], {"Thế giới": {"text": "a"}}, {"Thế giới": ["x", {"ids": True}]}):
+            lines, used, problems = bot.render_summary(answer, items())
+            self.assertEqual(lines, [])
+            self.assertTrue(problems)
+
+    def test_overload_retries_then_next_model_then_titles(self):
         tried = []
 
         def broken(model, *_):
             tried.append(model)
-            raise RuntimeError("429")
+            raise http_error(503)
 
-        with mock.patch("time.sleep"), mock.patch("sys.stderr", new=io.StringIO()):
-            digest = bot.build_digest(items(), "key", ask=broken, now=NOW)
-        self.assertEqual(tried, bot.MODELS)
+        with quiet():
+            digest, used, note = bot.build_digest(items(), "key", now=NOW, ask=broken,
+                                                  sleep=lambda s: None)
+        self.assertEqual(len(tried), 3 * len(bot.MODELS))
         self.assertIn("tiêu đề gốc", digest)
+        self.assertIn("Gemini", note)
+        self.assertEqual(len(used), 2)
 
+    def test_time_budget_stops_gemini(self):
+        clock = iter([0, bot.GEMINI_BUDGET + 1] + [10 ** 6] * 20)
+        with quiet():
+            result = bot.summarize(items(), "key", ask=lambda *a: self.fail("không được gọi"),
+                                   clock=lambda: next(clock))
+        self.assertIsNone(result)
+
+
+class TelegramTest(unittest.TestCase):
     def test_split_long_message(self):
         text = "\n".join(["x" * 300] * 40)
         chunks = bot.split_message(text)
@@ -79,18 +148,23 @@ class BotTest(unittest.TestCase):
         self.assertTrue(all(len(c) <= bot.TELEGRAM_LIMIT for c in chunks))
         self.assertEqual("\n".join(chunks), text)
 
-    def test_telegram_send_and_token_not_leaked(self):
-        sent = []
-        with mock.patch("time.sleep"):
-            bot.send_telegram("xin chào", "TOKEN", "1",
-                              post=lambda url, data, headers: sent.append(json.loads(data)))
-        self.assertEqual(sent[0]["text"], "xin chào")
+    def test_retry_on_429_and_token_not_leaked(self):
+        calls, waits = [], []
+
+        def post(url, data, headers):
+            calls.append(json.loads(data))
+            if len(calls) == 1:
+                raise http_error(429, b'{"parameters": {"retry_after": 7}}')
+
+        bot.send_telegram("xin chào", "TOKEN", "1", post=post, sleep=waits.append)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(waits[0], 7)
 
         def fail(url, data, headers):
-            raise urllib.error.HTTPError(url, 401, "no", {}, None)
+            raise http_error(401)
 
         with self.assertRaises(SystemExit) as ctx:
-            bot.send_telegram("a", "SECRET", "1", post=fail)
+            bot.send_telegram("a", "SECRET", "1", post=fail, sleep=lambda s: None)
         self.assertNotIn("SECRET", str(ctx.exception))
 
     def test_many_recipients_one_failure(self):
@@ -104,10 +178,59 @@ class BotTest(unittest.TestCase):
 
         out, err = io.StringIO(), io.StringIO()
         with mock.patch("sys.stdout", new=out), mock.patch("sys.stderr", new=err):
-            with self.assertRaises(SystemExit):
-                bot.broadcast("a", "t", ["111", "222", "333"], send=send)
+            failed = bot.broadcast("a", "t", ["111", "222", "333"], send=send)
+        self.assertEqual(failed, [2])
         self.assertEqual(sent, ["111", "333"])
         self.assertNotIn("222", out.getvalue() + err.getvalue())
+
+    def test_alert_escapes_text(self):
+        got = []
+        bot.alert(["lỗi <x>"], "t", "1", send=lambda text, *a: got.append(text))
+        self.assertIn("lỗi &lt;x&gt;", got[0])
+        bot.alert([], "t", "1", send=lambda *a: self.fail("không cần báo"))
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, env, history=None, digest=("D", [], None), failed=()):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "h.json")
+            alerts = []
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(bot, "HISTORY_FILE", path), \
+                    mock.patch.object(bot, "collect", return_value=(items(), [])), \
+                    mock.patch.object(bot, "build_digest", return_value=digest), \
+                    mock.patch.object(bot, "broadcast", return_value=list(failed)), \
+                    mock.patch.object(bot, "alert", lambda p, t, c: alerts.append((p, c))), \
+                    mock.patch("sys.stdout", new=io.StringIO()), quiet():
+                code = bot.main()
+            saved = os.path.exists(path)
+        return code, saved, alerts
+
+    def test_no_telegram_prints_and_keeps_history(self):
+        code, saved, _ = self.run_main({})
+        self.assertEqual(code, 0)
+        self.assertFalse(saved)
+
+    def test_nothing_new_is_not_an_error(self):
+        with mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch.object(bot, "collect", return_value=([], [])), \
+                mock.patch("sys.stdout", new=io.StringIO()), quiet():
+            self.assertEqual(bot.main(), 0)
+        failed = [f[1] for f in bot.FEEDS]
+        with mock.patch.dict(os.environ, {}, clear=True), \
+                mock.patch.object(bot, "collect", return_value=([], failed)), \
+                mock.patch("sys.stdout", new=io.StringIO()), quiet():
+            self.assertEqual(bot.main(), 1)
+
+    def test_sent_saves_history_and_alerts_admin(self):
+        env = {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "5,6",
+               "TELEGRAM_ADMIN_CHAT_ID": "9"}
+        code, saved, alerts = self.run_main(env, digest=("D", items(), "Gemini lỗi"),
+                                            failed=[2])
+        self.assertEqual(code, 1)
+        self.assertTrue(saved)
+        self.assertEqual(alerts[0][1], "9")
+        self.assertEqual(len(alerts[0][0]), 2)
 
 
 if __name__ == "__main__":
