@@ -220,7 +220,9 @@ def build_prompt(items):
         "Chỉ gộp khi các tin nói về đúng cùng một sự kiện; tuyệt đối không ghép "
         "hai sự việc khác nhau vào một ý, dù cùng công ty, người hay quốc gia. "
         "Mỗi id chỉ dùng cho một ý. Mỗi sự kiện viết 1-2 câu, chỉ dùng thông "
-        "tin có trong dữ liệu, không thêm nguyên nhân hay con số không có ở đó.\n"
+        "tin có trong dữ liệu, không thêm nguyên nhân hay con số không có ở đó. "
+        "Viết tiếng Việt tự nhiên: dịch hết sang tiếng Việt, không chêm từ "
+        "tiếng Anh; chỉ giữ nguyên tên riêng và tên viết tắt (AfD, CISA, CVSS).\n"
         f'Trả về JSON: {{"{SECTIONS[0]}": [{{"text": "...", "ids": [1]}}], {shape}}}\n\n'
         + json.dumps(data, ensure_ascii=False))
 
