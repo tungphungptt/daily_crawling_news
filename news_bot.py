@@ -72,14 +72,17 @@ MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
 PER_SECTION = 30          # số tin tối đa mỗi mục đưa cho Gemini
 PICKS = 5                 # số ý mỗi mục trong bản tin
 FEED_TIMEOUT = 15         # giây chờ mỗi nguồn RSS
+FEED_TRIES = 3            # số lần tải một nguồn khi lỗi tạm thời (403, 5xx, mất mạng)
+FEED_BUDGET = 60          # tổng số giây cho việc tải RSS, kể cả tải lại
 FEED_WORKERS = 10         # số nguồn tải cùng lúc
 GEMINI_TIMEOUT = 90
-GEMINI_BUDGET = 360       # tổng số giây cho Gemini (cả 2 lượt), để workflow không quá 8 phút
+GEMINI_BUDGET = 300       # Gemini được thử lại trong 5 phút (cả 2 lượt); hết giờ thì gửi tiêu đề để bản tin luôn đúng giờ
+MAX_WAIT = 30             # giây chờ tối đa giữa hai lần gọi Gemini
 ARTICLE_CHARS = 1200      # số ký tự bài gốc đưa cho Gemini ở lượt 2
 ARTICLE_TIMEOUT = 10      # giây chờ mỗi bài gốc
 SHOWN_SOURCES = 3         # số link báo hiện trong một ý
 TELEGRAM_LIMIT = 4000     # Telegram cho tối đa 4096 ký tự
-TELEGRAM_TRIES = 3
+TELEGRAM_TRIES = 5
 MAX_BYTES = 5_000_000      # giới hạn dung lượng một phản hồi
 HISTORY_FILE = "sent_history.json"
 WINDOW_HOURS = 13  # khoảng cách lớn nhất giữa 2 lần chạy là 12 giờ (đêm), dư 1 giờ phòng trễ lịch; tin đã gửi được lịch sử lọc
@@ -246,18 +249,20 @@ def transient(exc):
     return isinstance(exc, (OSError, http.client.HTTPException))
 
 
-def collect(now=None, fetch=fetch_feed, seen=(), retry_wait=5):
+def collect(now=None, fetch=fetch_feed, seen=(), retry_wait=5, clock=time.monotonic):
     """Tải các nguồn song song. Trả về (danh sách tin, tên các nguồn lỗi)."""
     now = now or datetime.now(timezone.utc)
+    stop = clock() + FEED_BUDGET
 
     def load(feed):
         section, source, url = feed
-        for attempt in range(2):
+        for attempt in range(1, FEED_TRIES + 1):
             try:
                 return parse_feed(fetch(url), section, source), None
             except Exception as exc:  # một nguồn lỗi không làm hỏng cả bản tin
-                if attempt == 0 and transient(exc):
-                    time.sleep(retry_wait)
+                wait = retry_wait * attempt
+                if attempt < FEED_TRIES and transient(exc) and clock() + wait < stop:
+                    time.sleep(wait)
                     continue
                 return [], f"{source} ({section}): {type(exc).__name__}: {exc}"
 
@@ -448,47 +453,71 @@ def render_titles(items):
     return blocks, used
 
 
+def ask_until(prompt, check, key, models, deadline, label, ask=ask_gemini,
+              sleep=time.sleep, clock=time.monotonic, fix=None, min_left=0):
+    """Gọi Gemini cho tới khi được câu trả lời đúng hoặc hết giờ.
+
+    Mỗi vòng thử mô hình tốt nhất 2 lần rồi từng mô hình còn lại. Quá tải (429,
+    5xx), quá thời gian, mất mạng: chờ 5, 10, 20, 30... giây rồi thử tiếp. Lỗi
+    không thể tự hết (400, 403, 404, hết hạn mức cả ngày): bỏ mô hình đó.
+    check(answer) trả về (kết quả, danh sách lỗi). Có fix thì câu trả lời sai
+    được gửi lại cho chính mô hình đó sửa một lần. Trả về (kết quả, mô hình) hoặc None.
+    """
+    order = list(dict.fromkeys(models))
+    dead, fixed, prompts, best, queue, wait = set(), set(), {}, None, [], 5
+    while True:
+        if deadline - clock() <= min_left:
+            log(f"{label}: hết thời gian dành cho Gemini")
+            return best
+        if not queue:
+            live = [m for m in order if m not in dead]
+            if not live:
+                return best
+            queue = [live[0], *live]
+        model = queue.pop(0)
+        if model in dead:
+            continue
+        started = clock()
+        try:
+            answer = ask(model, prompts.get(model, prompt), key)
+        except urllib.error.HTTPError as exc:
+            reason = error_reason(exc)
+            log(f"{label}: mô hình {model} lỗi HTTP {exc.code} {reason}".rstrip())
+            if exc.code not in RETRYABLE or (exc.code == 429 and "day" in reason.lower()):
+                dead.add(model)
+                continue
+        except Exception as exc:
+            log(f"{label}: mô hình {model} lỗi: {type(exc).__name__}: {exc}")
+        else:
+            log(f"{label}: mô hình {model} trả lời sau {clock() - started:.0f} giây")
+            result, problems = check(answer)
+            if result and not problems:
+                return result, model
+            log(f"{label}: mô hình {model} trả lời có lỗi: {'; '.join(problems[:5])}")
+            if fix and model not in fixed:
+                fixed.add(model)
+                prompts[model] = fix(problems)
+                queue.insert(0, model)
+                continue
+            if result:
+                return result, model  # đã sửa một lần mà còn lỗi nhỏ: vẫn dùng được
+            continue
+        sleep(max(0, min(wait, deadline - clock() - min_left)))
+        wait = min(wait * 2, MAX_WAIT)
+
+
 def summarize(items, key, ask=ask_gemini, sleep=time.sleep, clock=time.monotonic,
               models=None, deadline=None):
-    """Lượt 1: Gemini chọn và tóm tắt sự kiện, thử các mô hình theo thứ tự. Mỗi mô
-    hình được thử lại khi quá tải và được sửa câu trả lời sai một lần.
-    Trả về (các ý, tên mô hình) hoặc None."""
+    """Lượt 1: Gemini chọn và tóm tắt sự kiện. Trả về (các ý, tên mô hình) hoặc None."""
     deadline = deadline or clock() + GEMINI_BUDGET
     base = build_prompt(items)
-    for model in models or MODELS:
-        prompt, fixed, overloaded, best = base, False, False, None
-        for attempt in range(3):
-            if clock() > deadline:
-                log("Hết thời gian dành cho Gemini")
-                return best
-            started = clock()
-            try:
-                answer = ask(model, prompt, key)
-            except urllib.error.HTTPError as exc:
-                log(f"Mô hình {model} lỗi HTTP {exc.code} {error_reason(exc)}".rstrip())
-                if exc.code in RETRYABLE and not overloaded:
-                    overloaded = True  # chờ rồi thử lại một lần, sau đó chuyển mô hình khác
-                    sleep(10)
-                    continue
-                break
-            except Exception as exc:
-                log(f"Mô hình {model} lỗi: {type(exc).__name__}: {exc}")
-                break
-            log(f"Mô hình {model} trả lời sau {clock() - started:.0f} giây")
-            picks, problems = render_summary(answer, items)
-            if picks:
-                best = (picks, model)
-            if not problems:
-                return best
-            log(f"Mô hình {model} trả lời có lỗi: {'; '.join(problems[:5])}")
-            if fixed or attempt == 2:
-                break
-            fixed = True
-            prompt = (base + "\n\nCâu trả lời trước của bạn có lỗi: "
-                      + "; ".join(problems[:10]) + ". Hãy trả lời lại đúng yêu cầu.")
-        if best:
-            return best
-    return None
+
+    def fix(problems):
+        return (base + "\n\nCâu trả lời trước của bạn có lỗi: "
+                + "; ".join(problems[:10]) + ". Hãy trả lời lại đúng yêu cầu.")
+
+    return ask_until(base, lambda a: render_summary(a, items), key, models or MODELS,
+                     deadline, "Lượt 1", ask=ask, sleep=sleep, clock=clock, fix=fix)
 
 
 class ArticleText(HTMLParser):
@@ -573,30 +602,8 @@ def enrich(picks, key, model, deadline, ask=ask_gemini, sleep=time.sleep,
     if not data:
         return picks, 0, None
     wanted = {d["n"] for d in data}
-    prompt = build_enrich_prompt(data)
-    # Mô hình đã làm lượt 1 được thử 2 lần (quá tải thường chỉ thoáng qua), rồi các mô hình khác.
-    order = [model, model, *(m for m in dict.fromkeys(models or MODELS) if m != model)]
-    for tries, name in enumerate(order):
-        if name is None:
-            continue
-        if deadline - clock() < 60:  # không đủ giờ cho một lượt nữa
-            log("Không đủ thời gian để viết lại theo bài gốc")
-            break
-        started = clock()
-        try:
-            answer = ask(name, prompt, key)
-        except urllib.error.HTTPError as exc:
-            log(f"Lượt 2: mô hình {name} lỗi HTTP {exc.code} {error_reason(exc)}".rstrip())
-            if tries == 0 and exc.code in RETRYABLE:
-                sleep(10)
-            elif tries == 0:
-                order[1] = None  # lỗi không đáng thử lại: bỏ lần thử thứ hai
-            continue
-        except Exception as exc:
-            log(f"Lượt 2: mô hình {name} lỗi: {type(exc).__name__}: {exc}")
-            if tries == 0:
-                order[1] = None  # quá thời gian: thử lại sẽ tốn thêm 90 giây, chuyển mô hình khác
-            continue
+
+    def check(answer):
         entries = answer.get("items") if isinstance(answer, dict) else None
         new = {}
         for entry in entries if isinstance(entries, list) else []:
@@ -604,13 +611,16 @@ def enrich(picks, key, model, deadline, ask=ask_gemini, sleep=time.sleep,
             text = clean(str(entry.get("text") or ""))[:600] if n in wanted else ""
             if text:
                 new[n] = text
-        if not new:
-            log(f"Lượt 2: mô hình {name} trả lời sai định dạng")
-            continue
-        log(f"Lượt 2: mô hình {name} viết lại {len(new)} ý sau {clock() - started:.0f} giây")
-        return ([{**p, "text": new.get(n, p["text"])} for n, p in enumerate(picks, 1)],
-                len(new), name)
-    return picks, 0, None
+        return new, ([] if new else ["sai định dạng"])
+
+    # Mỗi lần gọi cần tới 90 giây: còn dưới 60 giây thì thôi, giữ bản lượt 1.
+    got = ask_until(build_enrich_prompt(data), check, key, [model, *(models or MODELS)],
+                    deadline, "Lượt 2", ask=ask, sleep=sleep, clock=clock, min_left=60)
+    if not got:
+        return picks, 0, None
+    new, name = got
+    return ([{**p, "text": new.get(n, p["text"])} for n, p in enumerate(picks, 1)],
+            len(new), name)
 
 
 def build_digest(items, key, now=None, ask=ask_gemini, sleep=time.sleep,

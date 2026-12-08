@@ -25,7 +25,7 @@ concurrency:                # mot lan gui that tai mot thoi diem; chay thu khong
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 8        # bot tu dung sau 6 phut Gemini; tranh treo ton phut chay
+    timeout-minutes: 10       # Gemini thu lai toi da 6 phut, roi gui tieu de; chan job treo
     steps:
       - uses: actions/checkout@v5
       - name: Kiem tra

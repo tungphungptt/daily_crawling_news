@@ -86,14 +86,15 @@ tin đó và các bản gần giống ở báo khác. Commit đều đặn cũng
 | Chưa có Telegram, hoặc chạy thử | In bản tin ra log và trang kết quả, không lưu lịch sử |
 | Bài video, podcast, tường thuật trực tiếp | Bỏ qua vì ít chữ để tóm tắt |
 | Không tải được bài gốc, hoặc lượt 2 lỗi | Giữ ý của lượt 1 |
-| Lượt 2 quá 90 giây | Chuyển ngay mô hình khác; còn dưới 60 giây thì bỏ lượt 2 |
+| Lượt 2 lỗi hoặc còn dưới 60 giây | Giữ ý của lượt 1 |
 | Telegram không nhận khối thu gọn | Gửi lại dạng thường |
-| Một vài nguồn RSS lỗi | Bỏ qua, ghi lỗi ra log |
-| Gemini quá tải (429/503) | Chờ 10 giây thử lại một lần, sau đó chuyển mô hình khác |
-| Gemini quá 90 giây chưa trả lời | Chuyển mô hình khác; tổng thời gian cho Gemini tối đa 6 phút |
+| Nguồn RSS báo 403, 5xx hoặc mất mạng | Tải lại tối đa 3 lần (chờ 5 rồi 10 giây), tổng không quá 1 phút; vẫn lỗi thì bỏ qua nguồn đó |
+| Gemini quá tải (429/503), quá 90 giây hoặc mất mạng | Thử lại liên tục, chờ 5, 10, 20, 30 giây giữa các lần; mỗi vòng thử mô hình tốt nhất 2 lần rồi các mô hình khác |
+| Gemini báo lỗi không tự hết (400, 403, 404, hết hạn mức cả ngày) | Bỏ mô hình đó, dùng mô hình khác |
+| Sau 5 phút Gemini vẫn lỗi | Gửi tiêu đề gốc kèm link để bản tin vẫn đúng giờ, báo lỗi cho quản trị |
 | Gemini trả lời sai định dạng | Gửi lại lỗi cho Gemini sửa một lần |
 | Không có key Gemini, hoặc mọi mô hình lỗi | Gửi tiêu đề gốc kèm link, báo lỗi |
-| Telegram báo 429 hoặc lỗi máy chủ | Chờ rồi thử lại tối đa 3 lần |
+| Telegram báo 429 hoặc lỗi máy chủ | Chờ rồi thử lại tối đa 5 lần |
 | Một người nhận lỗi | Vẫn gửi cho người khác, báo lỗi, workflow báo thất bại |
 | Không có tin mới so với lần trước | Không gửi gì, không coi là lỗi |
 | Không đọc được nguồn nào | Báo lỗi, workflow báo thất bại |

@@ -43,6 +43,16 @@ def http_error(code, body=b""):
     return urllib.error.HTTPError("https://x", code, "err", {}, io.BytesIO(body))
 
 
+def ticking(step=20):
+    """Đồng hồ giả: mỗi lần hỏi trôi thêm step giây, để vòng thử lại hết giờ nhanh."""
+    now = [0]
+
+    def clock():
+        now[0] += step
+        return now[0]
+    return clock
+
+
 def quiet():
     return mock.patch("sys.stderr", new=io.StringIO())
 
@@ -94,6 +104,18 @@ class FeedTest(unittest.TestCase):
         lone = {**base, "title": "lone", "also": []}
         big = {**base, "title": "big", "also": [{"source": "Y", "link": "m"}]}
         self.assertEqual(bot.balance([lone, big])[0]["title"], "big")
+
+    def test_feed_403_is_tried_three_times(self):
+        calls = []
+
+        def blocked(url):
+            calls.append(url)
+            raise http_error(403)
+
+        with quiet():
+            found, failed = bot.collect(now=NOW, fetch=blocked, retry_wait=0)
+        self.assertEqual(len(calls), bot.FEED_TRIES * len(bot.FEEDS))
+        self.assertEqual(len(failed), len(bot.FEEDS))
 
     def test_atom_feed(self):
         raw = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title>'
@@ -193,20 +215,40 @@ class SummaryTest(unittest.TestCase):
             self.assertEqual(picks, [])
             self.assertTrue(problems)
 
-    def test_overload_retries_then_next_model_then_titles(self):
-        tried = []
+    def test_overload_keeps_retrying_until_time_is_up_then_titles(self):
+        tried, waits = [], []
 
         def broken(model, *_):
             tried.append(model)
             raise http_error(503)
 
-        with quiet():
-            digest, used, note = bot.build_digest(items(), "key", now=NOW, ask=broken,
-                                                  sleep=lambda s: None)
-        self.assertEqual(len(tried), 2 * len(bot.MODELS))
+        digest, used, note = bot.build_digest(items(), "key", now=NOW, ask=broken,
+                                              sleep=waits.append, clock=ticking(5))
+        m = bot.MODELS
+        self.assertEqual(tried[:5], [m[0], m[0], m[1], m[2], m[0]])
+        self.assertGreater(len(tried), 2 * len(m))
+        self.assertEqual(waits[:4], [5, 10, 20, 30])
+        self.assertTrue(all(w <= bot.MAX_WAIT for w in waits))
         self.assertIn("tiêu đề gốc", digest)
         self.assertIn("Gemini", note)
         self.assertEqual(len(used), 2)
+
+    def test_unfixable_errors_drop_model_without_waiting(self):
+        tried = []
+
+        def ask(model, prompt, key):
+            tried.append(model)
+            if model == bot.MODELS[0]:
+                raise http_error(404)
+            if model == bot.MODELS[1]:
+                body = json.dumps({"error": {"status": "RESOURCE_EXHAUSTED",
+                                             "message": "Quota exceeded per day"}}).encode()
+                raise http_error(429, body)
+            return {"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}
+
+        result = bot.summarize(items(), "key", ask=ask, sleep=self.fail, clock=ticking())
+        self.assertEqual(result[1], bot.MODELS[2])
+        self.assertEqual(tried, list(bot.MODELS))
 
     def test_article_text_keeps_paragraphs_only(self):
         page = ("<html><nav><p>" + "menu " * 20 + "</p></nav><article>"
@@ -259,11 +301,11 @@ class SummaryTest(unittest.TestCase):
                 return first
             raise http_error(503)
 
-        digest, _, note = bot.build_digest(items(), "key", now=NOW, ask=ask,
+        digest, _, note = bot.build_digest(items(), "key", now=NOW, ask=ask, clock=ticking(),
                                            sleep=lambda s: None, fetch=lambda u: "Bài gốc " * 40)
         self.assertIn("Bản lượt 1", digest)
         self.assertNotIn("bài gốc", digest)
-        self.assertEqual(len(calls), 1 + 1 + len(bot.MODELS))  # mô hình lượt 1 được thử lại 1 lần
+        self.assertGreater(len(calls), 1 + len(bot.MODELS))  # lượt 2 thử lại tới khi hết giờ
         self.assertIsNone(note)
 
     def test_second_pass_uses_next_model_and_names_it(self):
@@ -282,11 +324,11 @@ class SummaryTest(unittest.TestCase):
         digest, _, _ = bot.build_digest(items(), "key", now=NOW, ask=ask, sleep=waits.append,
                                         fetch=lambda u: "Bài gốc " * 40)
         self.assertEqual(calls, [bot.MODELS[0]] * 3 + [bot.MODELS[1]])
-        self.assertEqual(waits, [10])
+        self.assertEqual(waits, [5, 10])
         self.assertIn(f"Chọn tin: {bot.MODELS[0]} · 2/2 ý viết lại theo bài gốc: {bot.MODELS[1]}",
                       digest)
 
-    def test_second_pass_timeout_moves_on_without_retry(self):
+    def test_second_pass_timeout_is_retried_then_next_model(self):
         first = {"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}
         calls = []
 
@@ -298,9 +340,12 @@ class SummaryTest(unittest.TestCase):
                 raise TimeoutError("chậm")
             return {"items": [{"n": 1, "text": "A mới"}]}
 
-        bot.build_digest(items(), "key", now=NOW, ask=ask, sleep=self.fail,
-                         fetch=lambda u: "Bài gốc " * 40)
-        self.assertEqual(calls, [bot.MODELS[0], bot.MODELS[0], bot.MODELS[1]])
+        waits = []
+        digest, _, _ = bot.build_digest(items(), "key", now=NOW, ask=ask, sleep=waits.append,
+                                        fetch=lambda u: "Bài gốc " * 40)
+        self.assertEqual(calls, [bot.MODELS[0]] * 3 + [bot.MODELS[1]])
+        self.assertEqual(waits, [5, 10])
+        self.assertIn("A mới", digest)
 
     def test_second_pass_skipped_when_time_is_short(self):
         ticks = iter([0, 0, 0, 0, bot.GEMINI_BUDGET - 10] + [bot.GEMINI_BUDGET - 10] * 20)
