@@ -1,8 +1,8 @@
-name: Ban tin sang
+name: Ban tin
 
 on:
   schedule:
-    - cron: "47 23 * * *"   # 23:47 UTC = 06:47 gio Viet Nam
+    - cron: "47 23,5,11,17 * * *"   # moi 6 gio: 06:47, 12:47, 18:47, 00:47 gio Viet Nam
   workflow_dispatch:         # nut "Run workflow" de chay thu
 
 permissions:
