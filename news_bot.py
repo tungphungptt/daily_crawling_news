@@ -331,7 +331,7 @@ def summarize(items, key, ask=ask_gemini, sleep=time.sleep, clock=time.monotonic
     deadline = clock() + GEMINI_BUDGET
     base = build_prompt(items)
     for model in MODELS:
-        prompt, fixed, best = base, False, None
+        prompt, fixed, overloaded, best = base, False, False, None
         for attempt in range(3):
             if clock() > deadline:
                 log("Hết thời gian dành cho Gemini")
@@ -340,8 +340,9 @@ def summarize(items, key, ask=ask_gemini, sleep=time.sleep, clock=time.monotonic
                 answer = ask(model, prompt, key)
             except urllib.error.HTTPError as exc:
                 log(f"Mô hình {model} lỗi HTTP {exc.code}")
-                if exc.code in RETRYABLE and attempt < 2:
-                    sleep(5 * (attempt + 1))
+                if exc.code in RETRYABLE and not overloaded:
+                    overloaded = True  # thử lại một lần, sau đó chuyển mô hình khác
+                    sleep(5)
                     continue
                 break
             except Exception as exc:

@@ -135,7 +135,7 @@ class SummaryTest(unittest.TestCase):
         with quiet():
             digest, used, note = bot.build_digest(items(), "key", now=NOW, ask=broken,
                                                   sleep=lambda s: None)
-        self.assertEqual(len(tried), 3 * len(bot.MODELS))
+        self.assertEqual(len(tried), 2 * len(bot.MODELS))
         self.assertIn("tiêu đề gốc", digest)
         self.assertIn("Gemini", note)
         self.assertEqual(len(used), 2)
