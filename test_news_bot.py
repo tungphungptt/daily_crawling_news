@@ -301,7 +301,7 @@ class SummaryTest(unittest.TestCase):
                 return first
             raise http_error(503)
 
-        digest, _, note = bot.build_digest(items(), "key", now=NOW, ask=ask, clock=ticking(),
+        digest, _, note = bot.build_digest(items(), "key", now=NOW, ask=ask, clock=ticking(5),
                                            sleep=lambda s: None, fetch=lambda u: "Bài gốc " * 40)
         self.assertIn("Bản lượt 1", digest)
         self.assertNotIn("bài gốc", digest)
