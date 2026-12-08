@@ -272,16 +272,34 @@ def send_telegram(text, token, chat_id, post=http):
         time.sleep(1)
 
 
+def parse_chat_ids(value):
+    """Nhiều người nhận: các chat_id cách nhau bằng dấu phẩy hoặc xuống dòng."""
+    return list(dict.fromkeys(p for p in re.split(r"[,;\s]+", value) if p))
+
+
+def broadcast(text, token, chat_ids, send=send_telegram):
+    failed = []
+    for number, chat_id in enumerate(chat_ids, 1):
+        try:
+            send(text, token, chat_id)
+        except SystemExit as exc:
+            # Chỉ ghi số thứ tự: log của repo public không được lộ chat_id.
+            print(f"Người nhận số {number}: {exc}", file=sys.stderr)
+            failed.append(number)
+    print(f"Đã gửi cho {len(chat_ids) - len(failed)}/{len(chat_ids)} người nhận")
+    if failed:
+        raise SystemExit(f"Gửi lỗi cho người nhận số: {failed}")
+
+
 def main():
     items = collect()
     if not items:
         raise SystemExit("Không lấy được tin nào từ các nguồn RSS")
     digest = build_digest(items, os.environ.get("GEMINI_API_KEY", "").strip())
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    if token and chat_id:
-        send_telegram(digest, token, chat_id)
-        print("Đã gửi bản tin vào Telegram")
+    chat_ids = parse_chat_ids(os.environ.get("TELEGRAM_CHAT_ID", ""))
+    if token and chat_ids:
+        broadcast(digest, token, chat_ids)
     else:
         print(digest)
 

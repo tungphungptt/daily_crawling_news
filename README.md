@@ -18,6 +18,13 @@ GitHub có thể chạy lịch trễ hơn vài phút hoặc lâu hơn khi đông
 
 Không dán token hay API key vào code hoặc khung chat.
 
+## Gửi cho nhiều tài khoản
+
+- Mỗi người phải mở bot và bấm **Start** trước, vì bot Telegram không thể tự nhắn trước.
+- Lấy `chat_id` của từng người từ `getUpdates`, rồi ghi vào secret `TELEGRAM_CHAT_ID`,
+  cách nhau bằng dấu phẩy, ví dụ `111111,222222`.
+- Cách khác: thêm bot vào một nhóm và dùng `chat_id` của nhóm (số âm).
+
 ## Hành vi
 
 | Tình huống | Bot làm gì |

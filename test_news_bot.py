@@ -93,6 +93,22 @@ class BotTest(unittest.TestCase):
             bot.send_telegram("a", "SECRET", "1", post=fail)
         self.assertNotIn("SECRET", str(ctx.exception))
 
+    def test_many_recipients_one_failure(self):
+        self.assertEqual(bot.parse_chat_ids(" 1, -100,\n1 ;2 "), ["1", "-100", "2"])
+        sent = []
+
+        def send(text, token, chat_id):
+            if chat_id == "222":
+                raise SystemExit("Telegram trả lỗi HTTP 403")
+            sent.append(chat_id)
+
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("sys.stdout", new=out), mock.patch("sys.stderr", new=err):
+            with self.assertRaises(SystemExit):
+                bot.broadcast("a", "t", ["111", "222", "333"], send=send)
+        self.assertEqual(sent, ["111", "333"])
+        self.assertNotIn("222", out.getvalue() + err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
