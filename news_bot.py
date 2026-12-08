@@ -90,6 +90,10 @@ HISTORY_DAYS = 14
 SIMILAR = 0.6             # tiêu đề trùng từ từ 60% trở lên coi là cùng tin
 RETRYABLE = {429, 500, 502, 503, 504}
 VN_TZ = timezone(timedelta(hours=7))
+# Giờ gửi (giờ Việt Nam), phải khớp lịch chính trong workflow. GitHub có lúc
+# chạy lịch trễ hoặc bỏ qua, nên workflow có thêm lịch dự phòng 30 và 60 phút sau;
+# lần dự phòng thấy mốc đó đã gửi thì không gửi lại.
+SEND_TIMES = [(7, 10), (14, 10), (19, 10)]
 ATOM = "{http://www.w3.org/2005/Atom}"
 # Video, podcast, tường thuật trực tiếp: ít chữ để tóm tắt, dễ sai.
 SKIP_LINK = re.compile(r"/(video|videos|podcasts?|live|tv-shows|gallery|picture)/|/\d{8}-live-", re.I)
@@ -783,6 +787,26 @@ def save_history(path, history, sent, now):
         f.write("\n")
 
 
+def current_slot(now):
+    """Mốc gửi gần nhất đã tới (theo SEND_TIMES)."""
+    local = now.astimezone(VN_TZ)
+    times = [datetime.combine(local.date() - timedelta(days=d), datetime.min.time(), VN_TZ)
+             .replace(hour=h, minute=m) for d in (0, 1) for h, m in SEND_TIMES]
+    return max(t for t in times if t <= local)
+
+
+def already_sent(history, now):
+    """Mốc gửi hiện tại đã có bản tin chưa (xét giờ gửi lưu trong lịch sử)."""
+    slot = current_slot(now)
+    for e in history:
+        try:
+            if datetime.fromisoformat(e["date"]) >= slot:
+                return True
+        except (KeyError, TypeError, ValueError):
+            continue
+    return False
+
+
 def write_summary(text):
     """Ghi bản tin vào trang kết quả của GitHub Actions để xem lại sau."""
     path = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -814,6 +838,9 @@ def main():
     problems, code = [], 0
     try:
         history = load_history(HISTORY_FILE, now)
+        if os.environ.get("SCHEDULED") == "1" and already_sent(history, now):
+            print(f"Mốc {current_slot(now):%H:%M} đã gửi bản tin, lần chạy dự phòng này không gửi lại")
+            return 0
         items, failed_sources = collect(now, seen=history)
         print(f"Đọc {len(FEEDS) - len(failed_sources)}/{len(FEEDS)} nguồn, "
               f"{len(items)} tin mới")

@@ -508,6 +508,27 @@ class MainTest(unittest.TestCase):
         self.assertFalse(saved)
         self.assertEqual(digest.call_args.kwargs["models"], ["m1", "m2"])
 
+    def test_backup_schedule_skips_slot_already_sent(self):
+        slot_sent = (datetime(2026, 12, 8, 12, 12, tzinfo=timezone.utc)).isoformat()  # 19:12 VN
+        late = datetime(2026, 12, 8, 13, 10, tzinfo=timezone.utc)                     # 20:10 VN
+        self.assertEqual(bot.current_slot(late).strftime("%H:%M"), "19:10")
+        self.assertEqual(bot.current_slot(datetime(2026, 12, 8, 23, 0, tzinfo=timezone.utc))
+                         .strftime("%d %H:%M"), "08 19:10")  # 06:00 VN ngày 9: mốc tối hôm trước
+        self.assertTrue(bot.already_sent([{"date": slot_sent}], late))
+        earlier = (datetime(2026, 12, 8, 7, 15, tzinfo=timezone.utc)).isoformat()      # 14:15 VN
+        self.assertFalse(bot.already_sent([{"date": earlier}, {"date": "hỏng"}], late))
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "h.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump([{"date": slot_sent, "link": "x", "title": "x"}], f)
+            with mock.patch.dict(os.environ, {"SCHEDULED": "1"}, clear=True), \
+                    mock.patch.object(bot, "HISTORY_FILE", path), \
+                    mock.patch.object(bot, "datetime", wraps=datetime) as fake_dt, \
+                    mock.patch.object(bot, "collect", lambda *a, **k: self.fail("không được chạy")), \
+                    mock.patch("sys.stdout", new=io.StringIO()), quiet():
+                fake_dt.now.return_value = late
+                self.assertEqual(bot.main(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
