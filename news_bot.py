@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
-SECTIONS = ["Thế giới", "Kinh tế", "Công nghệ"]
+SECTIONS = ["Thế giới", "Kinh tế", "Công nghệ", "An ninh mạng"]
 
 FEEDS = [
     ("Thế giới", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
@@ -32,11 +32,26 @@ FEEDS = [
     ("Công nghệ", "The Guardian", "https://www.theguardian.com/technology/rss"),
     ("Công nghệ", "TechCrunch", "https://techcrunch.com/feed/"),
     ("Công nghệ", "Thanh Niên", "https://thanhnien.vn/rss/cong-nghe.rss"),
+    ("Thế giới", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"),
+    ("Thế giới", "CNBC", "https://www.cnbc.com/id/100727362/device/rss/rss.html"),
+    ("Thế giới", "DW", "https://rss.dw.com/xml/rss-en-world"),
+    ("Thế giới", "France 24", "https://www.france24.com/en/rss"),
+    ("Thế giới", "CNA", "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6311"),
+    ("Thế giới", "SCMP", "https://www.scmp.com/rss/91/feed"),
+    ("Kinh tế", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"),
+    ("Kinh tế", "CNBC", "https://www.cnbc.com/id/10001147/device/rss/rss.html"),
+    ("Công nghệ", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"),
+    ("Công nghệ", "CNBC", "https://www.cnbc.com/id/19854910/device/rss/rss.html"),
+    ("Công nghệ", "The Verge", "https://www.theverge.com/rss/index.xml"),
+    ("Công nghệ", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"),
+    ("An ninh mạng", "SecurityWeek", "https://www.securityweek.com/feed/"),
+    ("An ninh mạng", "Dark Reading", "https://www.darkreading.com/rss.xml"),
+    ("An ninh mạng", "The Hacker News", "https://feeds.feedburner.com/TheHackersNews"),
 ]
 
 MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
 
-PER_SECTION = 20          # số tin tối đa mỗi mục đưa cho Gemini
+PER_SECTION = 30          # số tin tối đa mỗi mục đưa cho Gemini
 PICKS = 5                 # số ý mỗi mục trong bản tin
 TELEGRAM_LIMIT = 4000     # Telegram cho tối đa 4096 ký tự
 MAX_FEED_BYTES = 5_000_000
@@ -158,7 +173,7 @@ def build_prompt(items):
         "hay quốc gia. Mỗi sự kiện viết 1-2 câu, chỉ "
         "dùng thông tin có trong dữ liệu.\n"
         'Trả về JSON: {"Thế giới": [{"text": "...", "ids": [1]}], '
-        '"Kinh tế": [...], "Công nghệ": [...]}\n\n'
+        '"Kinh tế": [...], "Công nghệ": [...], "An ninh mạng": [...]}\n\n'
         + json.dumps(data, ensure_ascii=False))
 
 

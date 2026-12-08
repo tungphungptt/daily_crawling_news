@@ -1,7 +1,7 @@
 # daily_crawling_news
 
 Mỗi sáng khoảng 06:47 (giờ Việt Nam), bot đọc RSS 24 giờ qua, tóm tắt bằng Gemini
-theo ba mục Thế giới, Kinh tế, Công nghệ và gửi vào Telegram.
+theo bốn mục Thế giới, Kinh tế, Công nghệ, An ninh mạng và gửi vào Telegram.
 GitHub có thể chạy lịch trễ hơn vài phút hoặc lâu hơn khi đông tải.
 
 ## Cài đặt
