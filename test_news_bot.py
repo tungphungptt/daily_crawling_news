@@ -241,8 +241,9 @@ class SummaryTest(unittest.TestCase):
             if model == bot.MODELS[0]:
                 raise http_error(404)
             if model == bot.MODELS[1]:
-                body = json.dumps({"error": {"status": "RESOURCE_EXHAUSTED",
-                                             "message": "Quota exceeded per day"}}).encode()
+                body = json.dumps({"error": {
+                    "status": "RESOURCE_EXHAUSTED", "message": "You exceeded your current quota " + "x" * 200,
+                    "details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}).encode()
                 raise http_error(429, body)
             return {"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}
 

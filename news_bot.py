@@ -318,13 +318,20 @@ def error_body(exc):
         exc.close()
 
 
-def error_reason(exc):
-    """Lý do ngắn trong thân lỗi của Google (không chứa khóa API)."""
+def error_info(exc):
+    """(lý do ngắn, có phải hết hạn mức cả ngày) từ thân lỗi của Google.
+    Thân lỗi không chứa khóa API."""
+    raw = error_body(exc)
+    per_day = b"PerDay" in raw or b"per day" in raw.lower()
     try:
-        err = json.loads(error_body(exc) or b"{}")["error"]
-        return f'{err.get("status", "")}: {err.get("message", "")}'[:160]
+        err = json.loads(raw or b"{}")["error"]
+        return f'{err.get("status", "")}: {err.get("message", "")}'[:160], per_day
     except Exception:
-        return ""
+        return "", per_day
+
+
+def error_reason(exc):
+    return error_info(exc)[0]
 
 
 def ask_gemini(model, prompt, key):
@@ -481,9 +488,9 @@ def ask_until(prompt, check, key, models, deadline, label, ask=ask_gemini,
         try:
             answer = ask(model, prompts.get(model, prompt), key)
         except urllib.error.HTTPError as exc:
-            reason = error_reason(exc)
+            reason, per_day = error_info(exc)
             log(f"{label}: mô hình {model} lỗi HTTP {exc.code} {reason}".rstrip())
-            if exc.code not in RETRYABLE or (exc.code == 429 and "day" in reason.lower()):
+            if exc.code not in RETRYABLE or (exc.code == 429 and per_day):
                 dead.add(model)
                 continue
         except Exception as exc:
