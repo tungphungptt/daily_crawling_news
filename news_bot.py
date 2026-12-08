@@ -239,13 +239,14 @@ def balance(items):
 
 
 def transient(exc):
-    """Lỗi mạng tạm thời, đáng tải lại một lần."""
+    """Lỗi mạng tạm thời, đáng tải lại một lần. 403 cũng được tải lại vì vài báo
+    (France 24) thỉnh thoảng chặn máy chủ GitHub trong chốc lát."""
     if isinstance(exc, urllib.error.HTTPError):
-        return exc.code in RETRYABLE
+        return exc.code in RETRYABLE or exc.code == 403
     return isinstance(exc, (OSError, http.client.HTTPException))
 
 
-def collect(now=None, fetch=fetch_feed, seen=(), retry_wait=3):
+def collect(now=None, fetch=fetch_feed, seen=(), retry_wait=5):
     """Tải các nguồn song song. Trả về (danh sách tin, tên các nguồn lỗi)."""
     now = now or datetime.now(timezone.utc)
 

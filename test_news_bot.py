@@ -69,7 +69,7 @@ class FeedTest(unittest.TestCase):
             found, failed = bot.collect(now=NOW, fetch=flaky, retry_wait=0)
         self.assertEqual(len(found), 1)
         self.assertEqual(len(calls), len(bot.FEEDS) + 1)
-        for code, expected in ((503, True), (404, False)):
+        for code, expected in ((503, True), (403, True), (404, False)):
             err = http_error(code)
             self.assertEqual(bot.transient(err), expected)
             err.close()
