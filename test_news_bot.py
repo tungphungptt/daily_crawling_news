@@ -109,6 +109,7 @@ class FeedTest(unittest.TestCase):
 
     def test_skip_video_and_strip_tracking(self):
         raw = rss(("Clip", "https://x.example/video/1", FRESH),
+                  ("Live", "https://x.example/europe/20261208-live-ukraine", FRESH),
                   ("Bai", "https://x.example/news/2?utm_source=rss&amp;id=5&amp;traffic_source=rss", FRESH))
         found = bot.parse_feed(raw, "Thế giới", "X")
         self.assertEqual([i["link"] for i in found], ["https://x.example/news/2?id=5"])
@@ -228,7 +229,7 @@ class SummaryTest(unittest.TestCase):
             prompts.append(prompt)
             if len(prompts) == 1:
                 return first
-            return {"items": [{"n": 1, "text": "Bản đúng theo bài gốc"}, {"n": 9, "text": "lạ"}]}
+            return {"items": [{"n": 1, "text": "Bản đúng theo bài gốc"}, {"n": 9, "text": "ZZZ"}]}
 
         fetched = []
 
@@ -241,8 +242,8 @@ class SummaryTest(unittest.TestCase):
         digest, used, note = bot.build_digest(items(), "key", now=NOW, ask=ask, fetch=fetch)
         self.assertIn("Bản đúng theo bài gốc", digest)
         self.assertIn("Chip lượt 1", digest)  # không có bài gốc thì giữ nguyên
-        self.assertNotIn("lạ", digest)
-        self.assertIn("1/2 ý đối chiếu bài gốc", digest)
+        self.assertNotIn("ZZZ", digest)
+        self.assertIn("1/2 ý viết lại theo bài gốc: gemini-3.5-flash", digest)
         self.assertIn("bai_goc", prompts[1])
         self.assertEqual(fetched[:2], ["https://a.example/1", "https://b.example/1"])
         self.assertIsNone(note)
@@ -259,11 +260,31 @@ class SummaryTest(unittest.TestCase):
             raise http_error(503)
 
         digest, _, note = bot.build_digest(items(), "key", now=NOW, ask=ask,
-                                           sleep=self.fail, fetch=lambda u: "Bài gốc " * 40)
+                                           sleep=lambda s: None, fetch=lambda u: "Bài gốc " * 40)
         self.assertIn("Bản lượt 1", digest)
-        self.assertNotIn("đối chiếu", digest)
-        self.assertEqual(len(calls), 1 + len(bot.MODELS))
+        self.assertNotIn("bài gốc", digest)
+        self.assertEqual(len(calls), 1 + 1 + len(bot.MODELS))  # mô hình lượt 1 được thử lại 1 lần
         self.assertIsNone(note)
+
+    def test_second_pass_uses_next_model_and_names_it(self):
+        first = {"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}
+        calls = []
+
+        def ask(model, prompt, key):
+            calls.append(model)
+            if len(calls) == 1:
+                return first
+            if model == bot.MODELS[0]:
+                raise http_error(503)
+            return {"items": [{"n": 1, "text": "A mới"}, {"n": 2, "text": "B mới"}]}
+
+        waits = []
+        digest, _, _ = bot.build_digest(items(), "key", now=NOW, ask=ask, sleep=waits.append,
+                                        fetch=lambda u: "Bài gốc " * 40)
+        self.assertEqual(calls, [bot.MODELS[0]] * 3 + [bot.MODELS[1]])
+        self.assertEqual(waits, [10])
+        self.assertIn(f"Chọn tin: {bot.MODELS[0]} · 2/2 ý viết lại theo bài gốc: {bot.MODELS[1]}",
+                      digest)
 
     def test_second_pass_skipped_when_time_is_short(self):
         ticks = iter([0, 0, 0, 0, bot.GEMINI_BUDGET - 10] + [bot.GEMINI_BUDGET - 10] * 20)

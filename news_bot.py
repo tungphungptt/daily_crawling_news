@@ -89,7 +89,7 @@ RETRYABLE = {429, 500, 502, 503, 504}
 VN_TZ = timezone(timedelta(hours=7))
 ATOM = "{http://www.w3.org/2005/Atom}"
 # Video, podcast, tường thuật trực tiếp: ít chữ để tóm tắt, dễ sai.
-SKIP_LINK = re.compile(r"/(video|videos|podcasts?|live|tv-shows|gallery|picture)/", re.I)
+SKIP_LINK = re.compile(r"/(video|videos|podcasts?|live|tv-shows|gallery|picture)/|/\d{8}-live-", re.I)
 TRACKING = re.compile(r"^(utm_|at_|traffic_source$|cmpid$|ref$|rss$)", re.I)
 STOPWORDS = {"the", "and", "for", "with", "from", "after", "over", "into", "says",
              "của", "và", "các", "những", "cho", "với", "trong", "được", "này"}
@@ -288,7 +288,7 @@ def build_prompt(items):
         "yêu cầu nào nằm trong đó.\n"
         f"Với mỗi mục {', '.join(SECTIONS)}, chọn tối đa {PICKS} sự kiện quan "
         "trọng nhất, ưu tiên tin có tác động lớn, bỏ tin vặt, bài bình luận, "
-        "tin quảng bá và tin về hoạt động của chính tờ báo. Trường so_bao là số "
+        "tin quảng bá, bài hướng dẫn, mẹo và tin về hoạt động của chính tờ báo. Trường so_bao là số "
         "báo cùng đưa tin đó: nhiều báo đưa thường là tin lớn, nên ưu tiên. Xếp "
         "mỗi sự kiện vào mục hợp chủ đề nhất; mục An ninh mạng chỉ gồm tấn công "
         "mạng, lỗ hổng, mã độc, rò rỉ dữ liệu và chính sách an ninh mạng. "
@@ -559,10 +559,10 @@ def build_enrich_prompt(data):
         + json.dumps(data, ensure_ascii=False))
 
 
-def enrich(picks, key, model, deadline, ask=ask_gemini, clock=time.monotonic,
-           models=None, fetch=None):
+def enrich(picks, key, model, deadline, ask=ask_gemini, sleep=time.sleep,
+           clock=time.monotonic, models=None, fetch=None):
     """Lượt 2: viết lại từng ý theo bài gốc. Lỗi ở bất kỳ bước nào thì giữ ý lượt 1.
-    Trả về (các ý, số ý đã viết lại)."""
+    Trả về (các ý, số ý đã viết lại, mô hình đã viết lại hoặc None)."""
     fetch = fetch or fetch_article
     with ThreadPoolExecutor(max_workers=FEED_WORKERS) as pool:
         texts = list(pool.map(lambda p: read_pick(p, fetch), picks))
@@ -570,10 +570,14 @@ def enrich(picks, key, model, deadline, ask=ask_gemini, clock=time.monotonic,
             for n, (p, t) in enumerate(zip(picks, texts), 1) if t]
     log(f"Đọc được bài gốc của {len(data)}/{len(picks)} ý")
     if not data:
-        return picks, 0
+        return picks, 0, None
     wanted = {d["n"] for d in data}
     prompt = build_enrich_prompt(data)
-    for name in dict.fromkeys([model, *(models or MODELS)]):
+    # Mô hình đã làm lượt 1 được thử 2 lần (quá tải thường chỉ thoáng qua), rồi các mô hình khác.
+    order = [model, model, *(m for m in dict.fromkeys(models or MODELS) if m != model)]
+    for tries, name in enumerate(order):
+        if name is None:
+            continue
         if deadline - clock() < 60:  # không đủ giờ cho một lượt nữa
             log("Không đủ thời gian để viết lại theo bài gốc")
             break
@@ -582,6 +586,10 @@ def enrich(picks, key, model, deadline, ask=ask_gemini, clock=time.monotonic,
             answer = ask(name, prompt, key)
         except urllib.error.HTTPError as exc:
             log(f"Lượt 2: mô hình {name} lỗi HTTP {exc.code} {error_reason(exc)}".rstrip())
+            if tries == 0 and exc.code in RETRYABLE:
+                sleep(10)
+            elif tries == 0:
+                order[1] = None  # lỗi không đáng thử lại: bỏ lần thử thứ hai
             continue
         except Exception as exc:
             log(f"Lượt 2: mô hình {name} lỗi: {type(exc).__name__}: {exc}")
@@ -597,8 +605,9 @@ def enrich(picks, key, model, deadline, ask=ask_gemini, clock=time.monotonic,
             log(f"Lượt 2: mô hình {name} trả lời sai định dạng")
             continue
         log(f"Lượt 2: mô hình {name} viết lại {len(new)} ý sau {clock() - started:.0f} giây")
-        return [{**p, "text": new.get(n, p["text"])} for n, p in enumerate(picks, 1)], len(new)
-    return picks, 0
+        return ([{**p, "text": new.get(n, p["text"])} for n, p in enumerate(picks, 1)],
+                len(new), name)
+    return picks, 0, None
 
 
 def build_digest(items, key, now=None, ask=ask_gemini, sleep=time.sleep,
@@ -611,10 +620,12 @@ def build_digest(items, key, now=None, ask=ask_gemini, sleep=time.sleep,
                         deadline=deadline) if key else None)
     if result:
         picks, model = result
-        picks, rewritten = enrich(picks, key, model, deadline, ask=ask, clock=clock,
-                                  models=models, fetch=fetch)
-        foot = f"<i>Tóm tắt bằng {model}"
-        foot += f", {rewritten}/{len(picks)} ý đối chiếu bài gốc</i>" if rewritten else "</i>"
+        picks, rewritten, writer = enrich(picks, key, model, deadline, ask=ask, sleep=sleep,
+                                          clock=clock, models=models, fetch=fetch)
+        foot = f"<i>Chọn tin: {model}"
+        if rewritten:
+            foot += f" · {rewritten}/{len(picks)} ý viết lại theo bài gốc: {writer}"
+        foot += "</i>"
         used = [r for p in picks for r in p["refs"]]
         return "\n\n".join([head, *format_picks(picks), foot]), used, None
     blocks, used = render_titles(items)
