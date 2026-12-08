@@ -8,6 +8,7 @@ tiên trong TELEGRAM_CHAT_ID), GEMINI_MODELS (đổi thứ tự mô hình), DRY_
 (chạy thử: không gửi Telegram, không ghi lịch sử).
 """
 import html
+import http.client
 import json
 import os
 import re
@@ -75,7 +76,7 @@ GEMINI_TIMEOUT = 90
 GEMINI_BUDGET = 360       # tổng số giây dành cho Gemini, để workflow không quá 10 phút
 TELEGRAM_LIMIT = 4000     # Telegram cho tối đa 4096 ký tự
 TELEGRAM_TRIES = 3
-MAX_FEED_BYTES = 5_000_000
+MAX_BYTES = 5_000_000      # giới hạn dung lượng một phản hồi
 HISTORY_FILE = "sent_history.json"
 WINDOW_HOURS = 13  # khoảng cách lớn nhất giữa 2 lần chạy là 12 giờ (đêm), dư 1 giờ phòng trễ lịch; tin đã gửi được lịch sử lọc
 HISTORY_DAYS = 14
@@ -94,16 +95,16 @@ def log(message):
     print(message, file=sys.stderr, flush=True)
 
 
-def http(url, data=None, headers=None, timeout=30):
+def request(url, data=None, headers=None, timeout=30):
     req = urllib.request.Request(
         url, data=data,
-        headers={"User-Agent": "daily-news-bot/3.0", **(headers or {})})
+        headers={"User-Agent": "daily-news-bot/4.0", **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read(MAX_FEED_BYTES)
+        return resp.read(MAX_BYTES)
 
 
 def fetch_feed(url):
-    return http(url, timeout=FEED_TIMEOUT)
+    return request(url, timeout=FEED_TIMEOUT)
 
 
 def clean(text):
@@ -211,16 +212,27 @@ def balance(items):
     return [{**item, "id": n} for n, item in enumerate(result, 1)]
 
 
-def collect(now=None, fetch=fetch_feed, seen=()):
+def transient(exc):
+    """Lỗi mạng tạm thời, đáng tải lại một lần."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in RETRYABLE
+    return isinstance(exc, (OSError, http.client.HTTPException))
+
+
+def collect(now=None, fetch=fetch_feed, seen=(), retry_wait=3):
     """Tải các nguồn song song. Trả về (danh sách tin, tên các nguồn lỗi)."""
     now = now or datetime.now(timezone.utc)
 
     def load(feed):
         section, source, url = feed
-        try:
-            return parse_feed(fetch(url), section, source), None
-        except Exception as exc:  # một nguồn lỗi không làm hỏng cả bản tin
-            return [], f"{source} ({section}): {type(exc).__name__}: {exc}"
+        for attempt in range(2):
+            try:
+                return parse_feed(fetch(url), section, source), None
+            except Exception as exc:  # một nguồn lỗi không làm hỏng cả bản tin
+                if attempt == 0 and transient(exc):
+                    time.sleep(retry_wait)
+                    continue
+                return [], f"{source} ({section}): {type(exc).__name__}: {exc}"
 
     with ThreadPoolExecutor(max_workers=FEED_WORKERS) as pool:
         results = list(pool.map(load, FEEDS))
@@ -284,7 +296,7 @@ def error_reason(exc):
 def ask_gemini(model, prompt, key):
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json"}}
-    raw = http(
+    raw = request(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
@@ -467,7 +479,7 @@ def retry_after(exc):
             return 5
 
 
-def send_telegram(text, token, chat_id, post=http, sleep=time.sleep):
+def send_telegram(text, token, chat_id, post=request, sleep=time.sleep):
     for chunk in split_message(text):
         body = {"chat_id": chat_id, "text": chunk, "parse_mode": "HTML",
                 "link_preview_options": {"is_disabled": True}}

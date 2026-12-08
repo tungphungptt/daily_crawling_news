@@ -1,4 +1,5 @@
 """Chạy: python3 -m unittest -v (không cần mạng, dùng dữ liệu giả)."""
+import http.client
 import io
 import json
 import os
@@ -35,7 +36,7 @@ def fake_fetch(url):
 
 def items(seen=()):
     with mock.patch("sys.stderr", new=io.StringIO()):
-        return bot.collect(now=NOW, fetch=fake_fetch, seen=seen)[0]
+        return bot.collect(now=NOW, fetch=fake_fetch, seen=seen, retry_wait=0)[0]
 
 
 def http_error(code, body=b""):
@@ -49,9 +50,27 @@ def quiet():
 class FeedTest(unittest.TestCase):
     def test_collect_filters_old_and_duplicates(self):
         with quiet():
-            found, failed = bot.collect(now=NOW, fetch=fake_fetch)
+            found, failed = bot.collect(now=NOW, fetch=fake_fetch, retry_wait=0)
         self.assertEqual([i["id"] for i in found], [1, 2])
         self.assertEqual(len(failed), len(bot.FEEDS) - 3)
+
+    def test_transient_feed_error_is_retried_once(self):
+        calls = []
+
+        def flaky(url):
+            calls.append(url)
+            if "techcrunch" not in url:
+                raise ValueError("không phải lỗi mạng")  # không tải lại
+            if calls.count(url) == 1:
+                raise http.client.IncompleteRead(b"")
+            return fake_fetch(url)
+
+        with quiet():
+            found, failed = bot.collect(now=NOW, fetch=flaky, retry_wait=0)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(len(calls), len(bot.FEEDS) + 1)
+        self.assertTrue(bot.transient(http_error(503)))
+        self.assertFalse(bot.transient(http_error(404)))
 
     def test_atom_feed(self):
         raw = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title>'
