@@ -176,7 +176,7 @@ class TelegramTest(unittest.TestCase):
         self.assertNotIn("SECRET", str(ctx.exception))
 
     def test_many_recipients_one_failure(self):
-        self.assertEqual(bot.parse_chat_ids(" 1, -100,\n1 ;2 "), ["1", "-100", "2"])
+        self.assertEqual(bot.split_list(" 1, -100,\n1 ;2 "), ["1", "-100", "2"])
         sent = []
 
         def send(text, token, chat_id):

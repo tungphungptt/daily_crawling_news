@@ -4,7 +4,8 @@
 Chỉ dùng thư viện chuẩn. Cấu hình qua biến môi trường (đều không bắt buộc):
 GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (nhiều ID cách nhau
 bằng dấu phẩy), TELEGRAM_ADMIN_CHAT_ID (nơi nhận báo lỗi; mặc định là ID đầu
-tiên trong TELEGRAM_CHAT_ID).
+tiên trong TELEGRAM_CHAT_ID), GEMINI_MODELS (đổi thứ tự mô hình), DRY_RUN=1
+(chạy thử: không gửi Telegram, không ghi lịch sử).
 """
 import html
 import json
@@ -228,6 +229,15 @@ def build_prompt(items):
         + json.dumps(data, ensure_ascii=False))
 
 
+def error_reason(exc):
+    """Lý do ngắn trong thân lỗi của Google (không chứa khóa API)."""
+    try:
+        err = json.loads(exc.read() or b"{}")["error"]
+        return f'{err.get("status", "")}: {err.get("message", "")}'[:160]
+    except Exception:
+        return ""
+
+
 def ask_gemini(model, prompt, key):
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json"}}
@@ -326,21 +336,23 @@ def render_titles(items):
     return lines, used
 
 
-def summarize(items, key, ask=ask_gemini, sleep=time.sleep, clock=time.monotonic):
+def summarize(items, key, ask=ask_gemini, sleep=time.sleep, clock=time.monotonic,
+              models=None):
     """Gọi Gemini theo thứ tự MODELS. Mỗi mô hình được thử lại khi quá tải
     và được sửa câu trả lời sai một lần. Trả về (các dòng, tin đã dùng) hoặc None."""
     deadline = clock() + GEMINI_BUDGET
     base = build_prompt(items)
-    for model in MODELS:
+    for model in models or MODELS:
         prompt, fixed, overloaded, best = base, False, False, None
         for attempt in range(3):
             if clock() > deadline:
                 log("Hết thời gian dành cho Gemini")
                 return best
+            started = clock()
             try:
                 answer = ask(model, prompt, key)
             except urllib.error.HTTPError as exc:
-                log(f"Mô hình {model} lỗi HTTP {exc.code}")
+                log(f"Mô hình {model} lỗi HTTP {exc.code} {error_reason(exc)}".rstrip())
                 if exc.code in RETRYABLE and not overloaded:
                     overloaded = True  # thử lại một lần, sau đó chuyển mô hình khác
                     sleep(5)
@@ -349,6 +361,7 @@ def summarize(items, key, ask=ask_gemini, sleep=time.sleep, clock=time.monotonic
             except Exception as exc:
                 log(f"Mô hình {model} lỗi: {type(exc).__name__}: {exc}")
                 break
+            log(f"Mô hình {model} trả lời sau {clock() - started:.0f} giây")
             lines, used, problems = render_summary(answer, items)
             if lines:
                 best = (lines, used)
@@ -431,8 +444,8 @@ def send_telegram(text, token, chat_id, post=http, sleep=time.sleep):
         sleep(1)
 
 
-def parse_chat_ids(value):
-    """Nhiều người nhận: các chat_id cách nhau bằng dấu phẩy hoặc xuống dòng."""
+def split_list(value):
+    """Tách danh sách cách nhau bằng dấu phẩy, chấm phẩy hoặc xuống dòng, bỏ trùng."""
     return list(dict.fromkeys(p for p in re.split(r"[,;\s]+", value or "") if p))
 
 
@@ -480,6 +493,14 @@ def save_history(path, history, sent, now):
         f.write("\n")
 
 
+def write_summary(text):
+    """Ghi bản tin vào trang kết quả của GitHub Actions để xem lại sau."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(text.replace("\n", "<br>\n") + "\n")
+
+
 def alert(problems, token, chat_id, send=send_telegram):
     if not (problems and token and chat_id):
         return
@@ -494,9 +515,12 @@ def alert(problems, token, chat_id, send=send_telegram):
 def main():
     now = datetime.now(timezone.utc)
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    chat_ids = parse_chat_ids(os.environ.get("TELEGRAM_CHAT_ID", ""))
-    admin = (parse_chat_ids(os.environ.get("TELEGRAM_ADMIN_CHAT_ID", ""))
+    chat_ids = split_list(os.environ.get("TELEGRAM_CHAT_ID", ""))
+    admin = (split_list(os.environ.get("TELEGRAM_ADMIN_CHAT_ID", ""))
              or chat_ids or [""])[0]
+    models = split_list(os.environ.get("GEMINI_MODELS", "")) or MODELS
+    if os.environ.get("DRY_RUN") == "1":  # chạy thử: không gửi, không ghi lịch sử
+        token = ""
     problems, code = [], 0
     try:
         history = load_history(HISTORY_FILE, now)
@@ -512,7 +536,8 @@ def main():
             alert(problems, token, admin)
             return 0
         digest, used, note = build_digest(
-            items, os.environ.get("GEMINI_API_KEY", "").strip(), now)
+            items, os.environ.get("GEMINI_API_KEY", "").strip(), now, models=models)
+        write_summary(digest)
         if note:
             problems.append(note)
         if token and chat_ids:
