@@ -7,10 +7,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - run: |
-          for u in https://tuoitre.vn/rss/the-gioi.rss https://tuoitre.vn/rss/kinh-doanh.rss https://tuoitre.vn/rss/cong-nghe.rss https://thanhnien.vn/rss/the-gioi.rss https://thanhnien.vn/rss/kinh-te.rss https://thanhnien.vn/rss/cong-nghe.rss; do
-            curl -sS -L -m 30 -A "daily-news-bot/2.0" -o page -w "RESULT $u -> %{http_code} %{size_download}B" "$u" || true
-            echo " items=$(grep -o '<item>' page | wc -l) newest=$(grep -o -m1 '<pubDate>[^<]*' page | head -1 | cut -c10-)"
-          done
+      - uses: actions/checkout@v5
+      - run: python3 probe_feeds.py
