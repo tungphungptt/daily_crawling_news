@@ -1,0 +1,19 @@
+name: probe
+on:
+  push:
+    branches: [probe-vnexpress]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for p in "" robots.txt the-gioi kinh-doanh khoa-hoc-cong-nghe rss/tin-moi-nhat.rss rss/the-gioi.rss; do
+            curl -sS -L -m 30 -A "daily-news-bot/2.0" -o page -w "/$p -> %{http_code} %{size_download}B %{url_effective}\n" "https://vnexpress.net/$p" || true
+            case "$p" in
+              robots.txt) head -20 page ;;
+              the-gioi) grep -c 'title-news' page || true; grep -A3 -m3 'title-news' page | cut -c1-300; grep -m3 -E 'data-publishtime|<article' page | cut -c1-300 ;;
+            esac
+          done
