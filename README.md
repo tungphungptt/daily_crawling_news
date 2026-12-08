@@ -1,6 +1,6 @@
 # daily_crawling_news
 
-Mỗi 6 giờ (khoảng 06:47, 12:47, 18:47, 00:47 giờ Việt Nam), bot đọc RSS 7 giờ qua, tóm tắt bằng Gemini
+Mỗi ngày 3 lần (khoảng 06:47, 11:47, 18:47 giờ Việt Nam), bot đọc RSS 13 giờ qua, tóm tắt bằng Gemini
 theo bốn mục Thế giới, Kinh tế, Công nghệ, An ninh mạng và gửi vào Telegram.
 GitHub có thể chạy lịch trễ hơn vài phút hoặc lâu hơn khi đông tải.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bản tin: đọc RSS 7 giờ qua (chạy mỗi 6 giờ), tóm tắt bằng Gemini, gửi Telegram.
+"""Bản tin: đọc RSS 13 giờ qua (chạy 3 lần mỗi ngày), tóm tắt bằng Gemini, gửi Telegram.
 
 Chỉ dùng thư viện chuẩn. Cấu hình qua biến môi trường (đều không bắt buộc):
 GEMINI_API_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (nhiều ID cách nhau
@@ -67,7 +67,7 @@ TELEGRAM_LIMIT = 4000     # Telegram cho tối đa 4096 ký tự
 TELEGRAM_TRIES = 3
 MAX_FEED_BYTES = 5_000_000
 HISTORY_FILE = "sent_history.json"
-WINDOW_HOURS = 7  # chạy mỗi 6 giờ, dư 1 giờ phòng GitHub trễ lịch; tin trùng đã có lịch sử lọc
+WINDOW_HOURS = 13  # khoảng cách lớn nhất giữa 2 lần chạy là 12 giờ (đêm), dư 1 giờ phòng trễ lịch; tin đã gửi được lịch sử lọc
 HISTORY_DAYS = 14
 SIMILAR = 0.6             # tiêu đề trùng từ từ 60% trở lên coi là cùng tin
 RETRYABLE = {429, 500, 502, 503, 504}
