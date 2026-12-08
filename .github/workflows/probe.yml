@@ -1,13 +1,36 @@
 name: probe
+
 on:
   push:
     branches: [probe-vnexpress]
+
 permissions:
-  contents: read
+  contents: write            # de luu sent_history.json
+
+concurrency:
+  group: probe
+  cancel-in-progress: false
+
 jobs:
-  probe:
+  send:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: python3 probe_feeds.py
+      - name: Gui ban tin
+        id: send
+        run: echo '[{"date":"2026-12-08T10:00:00+00:00","link":"https://x","title":"thu"}]' > sent_history.json
+      - name: Luu lich su tin da gui
+        if: always() && steps.send.outcome != 'skipped'
+        run: |
+          [ -f sent_history.json ] || { echo "Chua gui Telegram, khong co lich su"; exit 0; }
+          git add sent_history.json
+          git diff --cached --quiet && { echo "Lich su khong doi"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Cap nhat lich su tin da gui"
+          for i in 1 2 3; do
+            git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          echo "Khong luu duoc lich su"; exit 1
