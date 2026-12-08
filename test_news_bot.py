@@ -74,6 +74,27 @@ class FeedTest(unittest.TestCase):
             self.assertEqual(bot.transient(err), expected)
             err.close()
 
+    def test_same_story_from_other_outlet_is_merged_and_counted(self):
+        found = items()
+        world = next(i for i in found if i["section"] == "Thế giới")
+        self.assertEqual(bot.coverage(world), 2)
+        self.assertEqual(world["also"][0]["source"], "Al Jazeera")
+        self.assertIn('"so_bao": 2', bot.build_prompt(found))
+        links = bot.links_for([world])
+        self.assertIn("a.example/1", links)
+        self.assertIn("b.example/1", links)
+
+    def test_more_than_three_outlets_shows_count(self):
+        item = {"source": "A", "link": "https://a/1",
+                "also": [{"source": s, "link": f"https://{s}/1"} for s in "BCDE"]}
+        self.assertTrue(bot.links_for([item]).endswith("+2 báo"))
+
+    def test_balance_puts_widely_covered_story_first(self):
+        base = {"section": "Kinh tế", "source": "X", "title": "t", "desc": "", "link": "l"}
+        lone = {**base, "title": "lone", "also": []}
+        big = {**base, "title": "big", "also": [{"source": "Y", "link": "m"}]}
+        self.assertEqual(bot.balance([lone, big])[0]["title"], "big")
+
     def test_atom_feed(self):
         raw = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title>'
                b'<link href="https://d.example/1"/><updated>2026-12-08T20:00:00Z</updated>'
@@ -107,15 +128,20 @@ class FeedTest(unittest.TestCase):
             path = os.path.join(d, "h.json")
             self.assertEqual(bot.load_history(path, NOW), [])
             old = [{"date": (NOW - timedelta(days=20)).isoformat(), "link": "a", "title": "a"}]
-            bot.save_history(path, old, items()[:1], NOW)
+            bot.save_history(path, old, items()[:1], NOW)  # tin có thêm 1 báo cùng đưa
             with open(path, encoding="utf-8") as f:
-                self.assertEqual(len(json.load(f)), 2)
+                self.assertEqual(len(json.load(f)), 3)
             kept = bot.load_history(path, NOW)
-            self.assertEqual([k["link"] for k in kept], ["https://a.example/1"])
+            self.assertEqual([k["link"] for k in kept],
+                             ["https://a.example/1", "https://b.example/1"])
             with open(path, "w") as f:
                 f.write("hỏng")
             with quiet():
                 self.assertEqual(bot.load_history(path, NOW), [])
+
+
+def no_article(url):
+    raise OSError("không có mạng trong test")
 
 
 class SummaryTest(unittest.TestCase):
@@ -123,6 +149,9 @@ class SummaryTest(unittest.TestCase):
         q = quiet()
         q.start()
         self.addCleanup(q.stop)
+        a = mock.patch.object(bot, "fetch_article", no_article)
+        a.start()
+        self.addCleanup(a.stop)
 
     def test_links_come_from_feed_not_model(self):
         answer = {"Thế giới": [{"text": "Tin <b>giả</b>", "ids": ["1"]}],
@@ -152,15 +181,15 @@ class SummaryTest(unittest.TestCase):
     def test_same_source_merge_is_flagged_and_shown_once(self):
         data = [{"id": 1, "section": "Kinh tế", "source": "Thanh Niên", "link": "https://t/1", "title": "A"},
                 {"id": 2, "section": "Kinh tế", "source": "Thanh Niên", "link": "https://t/2", "title": "B"}]
-        lines, used, problems = bot.render_summary({"Kinh tế": [{"text": "AB", "ids": [1, 2]}]}, data)
-        self.assertEqual(lines[-1].count("Thanh Niên"), 1)
-        self.assertEqual(len(used), 2)
+        picks, problems = bot.render_summary({"Kinh tế": [{"text": "AB", "ids": [1, 2]}]}, data)
+        self.assertEqual(bot.format_picks(picks)[0].count("Thanh Niên"), 1)
+        self.assertEqual(len(picks[0]["refs"]), 2)
         self.assertTrue(any("cùng một báo" in p for p in problems))
 
     def test_malformed_answers_do_not_crash(self):
         for answer in ([], {"Thế giới": {"text": "a"}}, {"Thế giới": ["x", {"ids": True}]}):
-            lines, used, problems = bot.render_summary(answer, items())
-            self.assertEqual(lines, [])
+            picks, problems = bot.render_summary(answer, items())
+            self.assertEqual(picks, [])
             self.assertTrue(problems)
 
     def test_overload_retries_then_next_model_then_titles(self):
@@ -177,6 +206,72 @@ class SummaryTest(unittest.TestCase):
         self.assertIn("tiêu đề gốc", digest)
         self.assertIn("Gemini", note)
         self.assertEqual(len(used), 2)
+
+    def test_article_text_keeps_paragraphs_only(self):
+        page = ("<html><nav><p>" + "menu " * 20 + "</p></nav><article>"
+                "<p>Ngắn</p><p>" + "Nội dung chính của bài viết. " * 3 + "</p>"
+                "<script>var x = '<p>không lấy</p>';</script></article>"
+                "<footer><p>" + "bản quyền " * 10 + "</p></footer></html>").encode()
+        text = bot.article_text(page)
+        self.assertTrue(text.startswith("Nội dung chính"))
+        self.assertNotIn("menu", text)
+        self.assertNotIn("bản quyền", text)
+        long_page = ("<p>" + "chữ " * 200 + "</p>") * 5
+        self.assertLessEqual(len(bot.article_text(long_page.encode())), bot.ARTICLE_CHARS)
+
+    def test_second_pass_rewrites_from_article(self):
+        first = {"Thế giới": [{"text": "Bản lượt 1", "ids": [1]}],
+                 "Công nghệ": [{"text": "Chip lượt 1", "ids": [2]}]}
+        prompts = []
+
+        def ask(model, prompt, key):
+            prompts.append(prompt)
+            if len(prompts) == 1:
+                return first
+            return {"items": [{"n": 1, "text": "Bản đúng theo bài gốc"}, {"n": 9, "text": "lạ"}]}
+
+        fetched = []
+
+        def fetch(url):
+            fetched.append(url)
+            if "a.example" in url:
+                raise OSError("báo chặn")  # thử báo thứ hai
+            return "Bài gốc " * 40 if "b.example" in url else ""
+
+        digest, used, note = bot.build_digest(items(), "key", now=NOW, ask=ask, fetch=fetch)
+        self.assertIn("Bản đúng theo bài gốc", digest)
+        self.assertIn("Chip lượt 1", digest)  # không có bài gốc thì giữ nguyên
+        self.assertNotIn("lạ", digest)
+        self.assertIn("1/2 ý đối chiếu bài gốc", digest)
+        self.assertIn("bai_goc", prompts[1])
+        self.assertEqual(fetched[:2], ["https://a.example/1", "https://b.example/1"])
+        self.assertIsNone(note)
+
+    def test_second_pass_failure_keeps_first_pass(self):
+        first = {"Thế giới": [{"text": "Bản lượt 1", "ids": [1]}],
+                 "Công nghệ": [{"text": "Chip", "ids": [2]}]}
+        calls = []
+
+        def ask(model, prompt, key):
+            calls.append(model)
+            if len(calls) == 1:
+                return first
+            raise http_error(503)
+
+        digest, _, note = bot.build_digest(items(), "key", now=NOW, ask=ask,
+                                           sleep=self.fail, fetch=lambda u: "Bài gốc " * 40)
+        self.assertIn("Bản lượt 1", digest)
+        self.assertNotIn("đối chiếu", digest)
+        self.assertEqual(len(calls), 1 + len(bot.MODELS))
+        self.assertIsNone(note)
+
+    def test_second_pass_skipped_when_time_is_short(self):
+        ticks = iter([0, 0, 0, 0, bot.GEMINI_BUDGET - 10] + [bot.GEMINI_BUDGET - 10] * 20)
+        answers = [{"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}]
+        digest, _, _ = bot.build_digest(items(), "key", now=NOW, ask=lambda *a: answers.pop(0),
+                                        clock=lambda: next(ticks), fetch=lambda u: "x " * 200)
+        self.assertIn("A", digest)
+        self.assertEqual(answers, [])  # chỉ một lần gọi Gemini
 
     def test_error_reason_is_read_and_short(self):
         body = json.dumps({"error": {"status": "UNAVAILABLE", "message": "x" * 500}}).encode()
@@ -200,6 +295,32 @@ class TelegramTest(unittest.TestCase):
         self.assertGreater(len(chunks), 1)
         self.assertTrue(all(len(c) <= bot.TELEGRAM_LIMIT for c in chunks))
         self.assertEqual("\n".join(chunks), text)
+
+    def test_sections_are_collapsible_and_never_split_inside(self):
+        answer = {s: [{"text": "y" * 500, "ids": [n]}] for n, s in enumerate(bot.SECTIONS, 1)}
+        data = [{"id": n, "section": s, "source": "X", "link": f"https://x/{n}", "title": "t"}
+                for n, s in enumerate(bot.SECTIONS, 1)]
+        blocks = bot.format_picks(bot.render_summary(answer, data)[0])
+        self.assertTrue(all(bot.QUOTE_OPEN in b for b in blocks))
+        chunks = bot.split_message("\n\n".join(["Tiêu đề"] + blocks * 3), limit=2500)
+        self.assertGreater(len(chunks), 1)
+        for chunk in chunks:
+            self.assertLessEqual(len(chunk), 2500)
+            self.assertEqual(chunk.count(bot.QUOTE_OPEN), chunk.count(bot.QUOTE_CLOSE))
+
+    def test_html_rejected_falls_back_to_plain_quote(self):
+        sent = []
+
+        def post(url, data, headers):
+            text = json.loads(data)["text"]
+            sent.append(text)
+            if bot.QUOTE_OPEN in text:
+                raise http_error(400)
+
+        bot.send_telegram(bot.section_block("Kinh tế", ["• a"]), "T", "1", post=post,
+                          sleep=lambda s: None)
+        self.assertEqual(len(sent), 2)
+        self.assertNotIn("blockquote", sent[1])
 
     def test_retry_on_429_and_token_not_leaked(self):
         calls, waits = [], []
