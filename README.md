@@ -2,6 +2,19 @@
 
 Mỗi ngày 3 lần (khoảng 07:10, 14:10, 19:10 giờ Việt Nam), bot đọc RSS 13 giờ qua, tóm tắt bằng Gemini
 theo bốn mục Thế giới, Kinh tế, Công nghệ, An ninh mạng và gửi vào Telegram.
+
+## Cách bot làm một bản tin
+
+1. Tải song song 32 nguồn RSS, bỏ video, podcast, tường thuật trực tiếp.
+2. Bỏ tin đã gửi trong 14 ngày. Tin trùng giữa các báo được gộp lại và đếm
+   số báo cùng đưa: tin nhiều báo đưa được ưu tiên.
+3. Lượt 1: Gemini đọc tiêu đề và mô tả, chọn tối đa 5 sự kiện mỗi mục.
+4. Bot tải bài gốc của các sự kiện đã chọn (khoảng 1.200 ký tự mỗi bài; báo
+   chặn hoặc thu phí thì thử báo khác cùng đưa tin).
+5. Lượt 2: Gemini viết lại từng ý theo bài gốc, sửa chi tiết sai. Lượt này lỗi
+   thì giữ bản của lượt 1.
+6. Gửi Telegram: mỗi mục nằm trong khối thu gọn (chạm để mở), mỗi ý có tối
+   đa 3 link báo và "+n báo" nếu nhiều hơn; dòng cuối ghi mô hình đã dùng.
 GitHub có thể chạy lịch trễ hơn vài phút hoặc lâu hơn khi đông tải.
 
 ## Cài đặt
@@ -72,6 +85,9 @@ tin đó và các bản gần giống ở báo khác. Commit đều đặn cũng
 | --- | --- |
 | Chưa có Telegram, hoặc chạy thử | In bản tin ra log và trang kết quả, không lưu lịch sử |
 | Bài video, podcast, tường thuật trực tiếp | Bỏ qua vì ít chữ để tóm tắt |
+| Không tải được bài gốc, hoặc lượt 2 lỗi | Giữ ý của lượt 1 |
+| Lượt 2 quá 90 giây | Chuyển ngay mô hình khác; còn dưới 60 giây thì bỏ lượt 2 |
+| Telegram không nhận khối thu gọn | Gửi lại dạng thường |
 | Một vài nguồn RSS lỗi | Bỏ qua, ghi lỗi ra log |
 | Gemini quá tải (429/503) | Chờ 10 giây thử lại một lần, sau đó chuyển mô hình khác |
 | Gemini quá 90 giây chưa trả lời | Chuyển mô hình khác; tổng thời gian cho Gemini tối đa 6 phút |

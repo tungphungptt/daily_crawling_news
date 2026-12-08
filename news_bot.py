@@ -75,7 +75,7 @@ FEED_TIMEOUT = 15         # giây chờ mỗi nguồn RSS
 FEED_WORKERS = 10         # số nguồn tải cùng lúc
 GEMINI_TIMEOUT = 90
 GEMINI_BUDGET = 360       # tổng số giây cho Gemini (cả 2 lượt), để workflow không quá 8 phút
-ARTICLE_CHARS = 1500      # số ký tự bài gốc đưa cho Gemini ở lượt 2
+ARTICLE_CHARS = 1200      # số ký tự bài gốc đưa cho Gemini ở lượt 2
 ARTICLE_TIMEOUT = 10      # giây chờ mỗi bài gốc
 SHOWN_SOURCES = 3         # số link báo hiện trong một ý
 TELEGRAM_LIMIT = 4000     # Telegram cho tối đa 4096 ký tự
@@ -593,6 +593,8 @@ def enrich(picks, key, model, deadline, ask=ask_gemini, sleep=time.sleep,
             continue
         except Exception as exc:
             log(f"Lượt 2: mô hình {name} lỗi: {type(exc).__name__}: {exc}")
+            if tries == 0:
+                order[1] = None  # quá thời gian: thử lại sẽ tốn thêm 90 giây, chuyển mô hình khác
             continue
         entries = answer.get("items") if isinstance(answer, dict) else None
         new = {}

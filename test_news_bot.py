@@ -286,6 +286,22 @@ class SummaryTest(unittest.TestCase):
         self.assertIn(f"Chọn tin: {bot.MODELS[0]} · 2/2 ý viết lại theo bài gốc: {bot.MODELS[1]}",
                       digest)
 
+    def test_second_pass_timeout_moves_on_without_retry(self):
+        first = {"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}
+        calls = []
+
+        def ask(model, prompt, key):
+            calls.append(model)
+            if len(calls) == 1:
+                return first
+            if model == bot.MODELS[0]:
+                raise TimeoutError("chậm")
+            return {"items": [{"n": 1, "text": "A mới"}]}
+
+        bot.build_digest(items(), "key", now=NOW, ask=ask, sleep=self.fail,
+                         fetch=lambda u: "Bài gốc " * 40)
+        self.assertEqual(calls, [bot.MODELS[0], bot.MODELS[0], bot.MODELS[1]])
+
     def test_second_pass_skipped_when_time_is_short(self):
         ticks = iter([0, 0, 0, 0, bot.GEMINI_BUDGET - 10] + [bot.GEMINI_BUDGET - 10] * 20)
         answers = [{"Thế giới": [{"text": "A", "ids": [1]}], "Công nghệ": [{"text": "B", "ids": [2]}]}]
