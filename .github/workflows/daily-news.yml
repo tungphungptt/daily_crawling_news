@@ -1,0 +1,24 @@
+name: Ban tin sang
+
+on:
+  schedule:
+    - cron: "47 23 * * *"   # 23:47 UTC = 06:47 gio Viet Nam
+  workflow_dispatch:         # nut "Run workflow" de chay thu
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Kiem tra
+        run: python3 -m unittest -v
+      - name: Gui ban tin
+        run: python3 news_bot.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
