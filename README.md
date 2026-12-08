@@ -6,11 +6,13 @@ GitHub có thể chạy lịch trễ hơn vài phút hoặc lâu hơn khi đông
 
 ## Cài đặt
 
-1. Dùng repo này (nên để ở chế độ private).
+1. Dùng repo này. Repo public thì GitHub Actions miễn phí; private thì mỗi lần
+   chạy tốn khoảng 1 phút trong 2.000 phút miễn phí mỗi tháng.
 2. Kiểm tra repo đã có đủ code và thư mục `.github`.
 3. Vào **Settings → Secrets and variables → Actions → New repository secret**,
    thêm `GEMINI_API_KEY` (lấy trong Google AI Studio).
-4. Vào **Actions → Ban tin → Run workflow**, mở log để đọc bản tin.
+4. Vào **Actions → Ban tin → Run workflow**, bỏ chọn "Gui Telegram that" để
+   chạy thử; bản tin hiện ở trang kết quả của lần chạy.
 5. Khi bản tin đã ổn: tạo bot qua @BotFather, nhắn cho bot một tin bất kỳ,
    rồi thêm hai secret `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID`.
    `chat_id` nằm trong kết quả của `https://api.telegram.org/bot<TOKEN>/getUpdates`
@@ -24,6 +26,32 @@ Không dán token hay API key vào code hoặc khung chat.
 - Lấy `chat_id` của từng người từ `getUpdates`, rồi ghi vào secret `TELEGRAM_CHAT_ID`,
   cách nhau bằng dấu phẩy, ví dụ `111111,222222`.
 - Cách khác: thêm bot vào một nhóm và dùng `chat_id` của nhóm (số âm).
+
+## Chạy thử và đổi mô hình
+
+**Actions → Ban tin → Run workflow** có hai ô:
+
+- **Gui Telegram that**: bỏ chọn để chạy thử. Bot không gửi cho ai, không ghi
+  lịch sử; bản tin hiện ở trang kết quả (Summary) và trong log.
+- **models**: danh sách mô hình Gemini thử theo thứ tự, ví dụ
+  `gemini-3.8-flash,gemini-3.5-flash`. Để trống thì dùng `MODELS` trong code.
+
+Lần gửi thật nào bản tin cũng được lưu ở trang kết quả để xem lại.
+
+## Mô hình Gemini
+
+Thứ tự mặc định là `gemini-3.5-flash`, `gemini-3.1-flash-lite`, `gemini-3.8-flash`,
+chọn theo lần đo trên GitHub ngày 08/12/2026 với gói miễn phí:
+
+| Mô hình | Kết quả |
+| --- | --- |
+| gemini-3.5-flash | Trả lời đúng sau khoảng 40 giây |
+| gemini-3.1-flash-lite | Trả lời sau 4 giây nhưng hay ghép nhầm tin, xếp sai mục |
+| gemini-3.8-flash, gemini-3.5-flash-lite | Báo 503 "high demand" liên tục |
+| gemini-3.6-flash, gemini-3.7-flash | Quá 90 giây chưa trả lời |
+
+Gói miễn phí của Google hay quá tải, nên nếu sau này thấy log báo 503 thường
+xuyên, chạy thử từng mô hình bằng ô **models** rồi sửa `MODELS`.
 
 ## Báo lỗi
 
@@ -42,9 +70,11 @@ tin đó và các bản gần giống ở báo khác. Commit đều đặn cũng
 
 | Tình huống | Bot làm gì |
 | --- | --- |
-| Chưa có Telegram | In bản tin ra log, không lưu lịch sử |
+| Chưa có Telegram, hoặc chạy thử | In bản tin ra log và trang kết quả, không lưu lịch sử |
+| Bài video, podcast, tường thuật trực tiếp | Bỏ qua vì ít chữ để tóm tắt |
 | Một vài nguồn RSS lỗi | Bỏ qua, ghi lỗi ra log |
-| Gemini quá tải (429/503) | Chờ rồi thử lại, sau đó chuyển mô hình khác |
+| Gemini quá tải (429/503) | Chờ 10 giây thử lại một lần, sau đó chuyển mô hình khác |
+| Gemini quá 90 giây chưa trả lời | Chuyển mô hình khác; tổng thời gian cho Gemini tối đa 6 phút |
 | Gemini trả lời sai định dạng | Gửi lại lỗi cho Gemini sửa một lần |
 | Không có key Gemini, hoặc mọi mô hình lỗi | Gửi tiêu đề gốc kèm link, báo lỗi |
 | Telegram báo 429 hoặc lỗi máy chủ | Chờ rồi thử lại tối đa 3 lần |

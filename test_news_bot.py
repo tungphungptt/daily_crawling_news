@@ -60,6 +60,17 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(bot.parse_feed(raw, "Công nghệ", "X")[0]["link"],
                          "https://d.example/1")
 
+    def test_tuoi_tre_date_is_vietnam_time(self):
+        dt = bot.parse_date("12/8/2026 5:05:00 PM")
+        self.assertEqual(dt, datetime(2026, 12, 8, 10, 5, tzinfo=timezone.utc))
+        self.assertIsNone(bot.parse_date("không phải ngày"))
+
+    def test_skip_video_and_strip_tracking(self):
+        raw = rss(("Clip", "https://x.example/video/1", FRESH),
+                  ("Bai", "https://x.example/news/2?utm_source=rss&amp;id=5&amp;traffic_source=rss", FRESH))
+        found = bot.parse_feed(raw, "Thế giới", "X")
+        self.assertEqual([i["link"] for i in found], ["https://x.example/news/2?id=5"])
+
     def test_vietnamese_short_words_kept(self):
         self.assertIn("mỹ", bot.words("Mỹ áp thuế với hàng Việt Nam"))
         self.assertNotIn("với", bot.words("Mỹ áp thuế với hàng Việt Nam"))
@@ -76,7 +87,8 @@ class FeedTest(unittest.TestCase):
             self.assertEqual(bot.load_history(path, NOW), [])
             old = [{"date": (NOW - timedelta(days=20)).isoformat(), "link": "a", "title": "a"}]
             bot.save_history(path, old, items()[:1], NOW)
-            self.assertEqual(len(json.load(open(path, encoding="utf-8"))), 2)
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(len(json.load(f)), 2)
             kept = bot.load_history(path, NOW)
             self.assertEqual([k["link"] for k in kept], ["https://a.example/1"])
             with open(path, "w") as f:
@@ -86,6 +98,11 @@ class FeedTest(unittest.TestCase):
 
 
 class SummaryTest(unittest.TestCase):
+    def setUp(self):
+        q = quiet()
+        q.start()
+        self.addCleanup(q.stop)
+
     def test_links_come_from_feed_not_model(self):
         answer = {"Thế giới": [{"text": "Tin <b>giả</b>", "ids": ["1"]}],
                   "Công nghệ": [{"text": "Chip", "ids": [2]}]}
@@ -139,6 +156,13 @@ class SummaryTest(unittest.TestCase):
         self.assertIn("tiêu đề gốc", digest)
         self.assertIn("Gemini", note)
         self.assertEqual(len(used), 2)
+
+    def test_error_reason_is_read_and_short(self):
+        body = json.dumps({"error": {"status": "UNAVAILABLE", "message": "x" * 500}}).encode()
+        reason = bot.error_reason(http_error(503, body))
+        self.assertTrue(reason.startswith("UNAVAILABLE: x"))
+        self.assertLessEqual(len(reason), 160)
+        self.assertEqual(bot.error_reason(http_error(503)), "")
 
     def test_time_budget_stops_gemini(self):
         clock = iter([0, bot.GEMINI_BUDGET + 1] + [10 ** 6] * 20)
@@ -199,18 +223,21 @@ class TelegramTest(unittest.TestCase):
 
 
 class MainTest(unittest.TestCase):
-    def run_main(self, env, history=None, digest=("D", [], None), failed=()):
+    def run_main(self, env, digest=("D", [], None), failed=(), patch_digest=True):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "h.json")
             alerts = []
             with mock.patch.dict(os.environ, env, clear=True), \
                     mock.patch.object(bot, "HISTORY_FILE", path), \
                     mock.patch.object(bot, "collect", return_value=(items(), [])), \
-                    mock.patch.object(bot, "build_digest", return_value=digest), \
-                    mock.patch.object(bot, "broadcast", return_value=list(failed)), \
                     mock.patch.object(bot, "alert", lambda p, t, c: alerts.append((p, c))), \
                     mock.patch("sys.stdout", new=io.StringIO()), quiet():
-                code = bot.main()
+                if patch_digest:
+                    with mock.patch.object(bot, "build_digest", return_value=digest), \
+                            mock.patch.object(bot, "broadcast", return_value=list(failed)):
+                        code = bot.main()
+                else:
+                    code = bot.main()
             saved = os.path.exists(path)
         return code, saved, alerts
 
@@ -239,6 +266,22 @@ class MainTest(unittest.TestCase):
         self.assertTrue(saved)
         self.assertEqual(alerts[0][1], "9")
         self.assertEqual(len(alerts[0][0]), 2)
+
+    def test_dry_run_sends_nothing_and_uses_chosen_models(self):
+        env = {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "5", "DRY_RUN": "1",
+               "GEMINI_MODELS": "m1, m2"}
+        with tempfile.TemporaryDirectory() as d:
+            summary = os.path.join(d, "summary.md")
+            env["GITHUB_STEP_SUMMARY"] = summary
+            digest = mock.Mock(return_value=("A\nB", items(), None))
+            with mock.patch.object(bot, "build_digest", digest), \
+                    mock.patch.object(bot, "broadcast", lambda *a: self.fail("không được gửi")):
+                code, saved, _ = self.run_main(env, patch_digest=False)
+            with open(summary, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "A<br>\nB\n")
+        self.assertEqual(code, 0)
+        self.assertFalse(saved)
+        self.assertEqual(digest.call_args.kwargs["models"], ["m1", "m2"])
 
 
 if __name__ == "__main__":

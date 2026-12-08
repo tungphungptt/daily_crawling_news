@@ -17,8 +17,9 @@ on:
 permissions:
   contents: write            # de luu sent_history.json
 
-concurrency:                # chi mot lan gui that chay cung luc; chay thu khong can cho
-  group: ${{ inputs.gui_that == false && github.run_id || 'daily-news' }}
+concurrency:                # mot lan gui that tai mot thoi diem; chay thu khong phai cho
+                            # (lich chay khong co inputs nen phai xet event_name)
+  group: ${{ github.event_name == 'workflow_dispatch' && !inputs.gui_that && github.run_id || 'daily-news' }}
   cancel-in-progress: false
 
 jobs:
@@ -38,7 +39,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           GEMINI_MODELS: ${{ inputs.models }}
-          DRY_RUN: ${{ inputs.gui_that == false && '1' || '' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.gui_that && '1' || '' }}
       - name: Luu lich su tin da gui
         if: always() && steps.send.outcome != 'skipped'
         run: |
