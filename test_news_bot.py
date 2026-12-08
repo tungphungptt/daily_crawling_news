@@ -111,6 +111,14 @@ class SummaryTest(unittest.TestCase):
         self.assertIn("id 999", prompts[1])
         self.assertIsNone(note)
 
+    def test_same_source_merge_is_flagged_and_shown_once(self):
+        data = [{"id": 1, "section": "Kinh tế", "source": "Thanh Niên", "link": "https://t/1", "title": "A"},
+                {"id": 2, "section": "Kinh tế", "source": "Thanh Niên", "link": "https://t/2", "title": "B"}]
+        lines, used, problems = bot.render_summary({"Kinh tế": [{"text": "AB", "ids": [1, 2]}]}, data)
+        self.assertEqual(lines[-1].count("Thanh Niên"), 1)
+        self.assertEqual(len(used), 2)
+        self.assertTrue(any("cùng một báo" in p for p in problems))
+
     def test_malformed_answers_do_not_crash(self):
         for answer in ([], {"Thế giới": {"text": "a"}}, {"Thế giới": ["x", {"ids": True}]}):
             lines, used, problems = bot.render_summary(answer, items())

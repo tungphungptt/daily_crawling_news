@@ -55,7 +55,7 @@ FEEDS = [
     ("An ninh mạng", "The Hacker News", "https://feeds.feedburner.com/TheHackersNews"),
 ]
 
-MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
+MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
 
 PER_SECTION = 30          # số tin tối đa mỗi mục đưa cho Gemini
 PICKS = 5                 # số ý mỗi mục trong bản tin
@@ -244,6 +244,16 @@ def anchor(item):
             f'{html.escape(item["source"])}</a>')
 
 
+def unique_sources(refs):
+    """Mỗi báo chỉ hiện một link trong một ý."""
+    seen, result = set(), []
+    for r in refs:
+        if r["source"] not in seen:
+            seen.add(r["source"])
+            result.append(r)
+    return result
+
+
 def as_id(value):
     if isinstance(value, bool):
         return None
@@ -290,8 +300,13 @@ def render_summary(summary, items):
             if not text or not refs:
                 problems.append(f'một ý trong "{section}" thiếu nội dung hoặc id hợp lệ')
                 continue
+            sources = [r["source"] for r in refs]
+            if len(set(sources)) < len(sources):
+                # Hai bài của cùng một báo trong một ý thường là hai sự việc khác nhau.
+                problems.append("ý dùng id " + ", ".join(str(r["id"]) for r in refs)
+                                + " ghép nhiều bài của cùng một báo; hãy tách nếu là các sự việc khác nhau")
             used += refs
-            links = ", ".join(anchor(r) for r in refs[:3])
+            links = ", ".join(anchor(r) for r in unique_sources(refs)[:3])
             bullets.append(f"• {html.escape(text)} ({links})")
         if bullets:
             lines += ["", f"<b>{section}</b>", *bullets]
