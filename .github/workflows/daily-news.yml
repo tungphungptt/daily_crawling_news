@@ -17,6 +17,10 @@ on:
         description: "Mo hinh Gemini, cach nhau dau phay (de trong = mac dinh)"
         type: string
         default: ""
+      theo_lich:
+        description: "Goi theo lich tu dich vu ben ngoai: moc nay da gui thi khong gui lai"
+        type: boolean
+        default: false
 
 permissions:
   contents: write            # de luu sent_history.json
@@ -44,7 +48,7 @@ jobs:
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           GEMINI_MODELS: ${{ inputs.models }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.gui_that && '1' || '' }}
-          SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '' }}
+          SCHEDULED: ${{ (github.event_name == 'schedule' || inputs.theo_lich) && '1' || '' }}
       - name: Luu lich su tin da gui
         if: always() && steps.send.outcome != 'skipped'
         run: |
