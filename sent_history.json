@@ -1,280 +1,5 @@
 [
  {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.npr.org/2026/12/16/nx-s1-6080847/russia-ukraine-prisoner-swap",
-  "title": "Russia and Ukraine say they've exchanged 500 prisoners from each side"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.dw.com/en/europe-us-and-australia-increasingly-buy-cocaine-from-latin-america/a-80231650",
-  "title": "Europe, US and Australia increasingly buy cocaine from Latin America"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.nytimes.com/2026/12/16/world/middleeast/eisenkot-israel-anti-arab-protests.html",
-  "title": "Eisenkot Condemns Attacks on Arabs in Anti-Government Protests"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.channelnewsasia.com/world/israel-gadi-eisenkot-crackdown-anti-government-protests-6720241",
-  "title": "Israeli PM Eisenkot vows crackdown as 'racist' anti-government protests turn violent"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://thanhnien.vn/kenya-bung-phat-dich-benh-chet-nguoi-do-an-thit-ha-ma-185261216162246698.htm",
-  "title": "Kenya bùng phát dịch bệnh chết người do ăn thịt hà mã"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.scmp.com/economy/global-economy/article/3378310/china-europe-railway-express-network-extends-island-province-hainan",
-  "title": "China-Europe Railway Express network extends to island province Hainan"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://tuoitre.vn/viet-nam-chi-ky-luc-1-ti-usd-nhap-rau-qua-my-tao-cherry-nho-ngoai-se-con-re-nua-100261216165319493.htm",
-  "title": "Việt Nam chi kỷ lục 1 tỉ USD nhập rau quả Mỹ, táo cherry, nho ngoại sẽ còn rẻ nữa?"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.nytimes.com/2026/12/15/us/feeding-america-mackenzie-scott-donation.html",
-  "title": "MacKenzie Scott Gives Record $1 Billion to Feeding America"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://thanhnien.vn/khoi-cong-du-an-tuyen-duong-lon-nhat-ninh-binh-gan-14000-ti-dong-185261216115114859.htm",
-  "title": "Khởi công dự án tuyến đường lớn nhất Ninh Bình gần 14.000 tỉ đồng"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://tuoitre.vn/duc-tai-tro-de-lam-dong-phat-trien-ca-phe-khong-gay-mat-rung-100261216165233554.htm",
-  "title": "Đức tài trợ để Lâm Đồng phát triển cà phê không gây mất rừng"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://tuoitre.vn/apple-hoan-vo-thoi-han-tinh-nang-ai-lang-nghe-hoi-thoai-tren-apple-watch-100261216080502261.htm",
-  "title": "Apple hoãn vô thời hạn tính năng AI lắng nghe hội thoại trên Apple Watch"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.theguardian.com/technology/2026/dec/16/apple-watch-release-series-12-ultra-4-live-rewind-siri-summaries-transcripts-privacy",
-  "title": "Apple halts release of controversial watch features allowing users to record AI summaries of nearby conversations"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.nytimes.com/2026/12/16/technology/ai-lawsuit-states-new-mexico.html",
-  "title": "States Sue A.I. Companies Over ‘Ultrahazardous Activity’"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.theverge.com/tech/1056950/nyt-google-ai-licensing-deal",
-  "title": "The New York Times reaches AI licensing deal with Google"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.cnbc.com/2026/12/15/nvidia-stock-jensen-huang-return.html",
-  "title": "Nvidia shares fall below $120 mark to lowest close since May 2025"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://techcrunch.com/2026/12/15/meta-brings-muse-to-india-after-forcing-instinct-off-whatsapp",
-  "title": "Meta brings Muse to India after forcing Instinct off WhatsApp"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.securityweek.com/cisa-urges-immediate-patching-of-onlyoffice-flaw-exploited-as-zero-day",
-  "title": "CISA Urges Immediate Patching of OnlyOffice Flaw Exploited as Zero-Day"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://thehackernews.com/2026/12/cisa-flags-critical-vmware-vcenter-and.html",
-  "title": "CISA Flags Critical VMware vCenter and ONLYOFFICE Flaws Exploited in Real-World Attacks"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.securityweek.com/cyberattack-wave-hits-us-insurers-as-metlife-athene-allstate-come-forward",
-  "title": "Cyberattack Wave Hits US Insurers as MetLife, Athene, Allstate Disclose Incidents"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://techcrunch.com/2026/12/15/allstate-finally-admits-massive-tech-outage-was-caused-by-ai-driven-cyberattacks",
-  "title": "Allstate finally admits massive tech outage was caused by AI-driven cyberattacks"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://thehackernews.com/2026/12/new-randreaper-uefi-wiper-targets.html",
-  "title": "New RandReaper UEFI Wiper Targets Israeli Defense-Linked Firm to Destroy Disk Data"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://www.securityweek.com/max-severity-sap-netweaver-vulnerability-exploited-in-attacks",
-  "title": "Max-Severity SAP NetWeaver Vulnerability Exploited in Attacks"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://thehackernews.com/2026/12/hackers-exploit-cvss-100-sap-netweaver.html",
-  "title": "Hackers Exploit CVSS 10.0 SAP NetWeaver Flaw to Target Privileged Accounts"
- },
- {
-  "date": "2026-12-16T11:40:47+00:00",
-  "link": "https://thehackernews.com/2026/12/gitlab-patches-critical-exiftool-flaw.html",
-  "title": "GitLab Patches Critical ExifTool Flaw That Could Enable Code Execution via Crafted Images"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.cnbc.com/2026/12/15/nvidia-jensen-huang-affairs-foreign-nationals-congress.html",
-  "title": "Nvidia’s Huang admitted to affairs with more foreign nationals, sources say"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.channelnewsasia.com/world/nvidia-ceo-jensen-huang-acknowledged-more-affairs-foreigners-6719036",
-  "title": "Nvidia CEO Jensen Huang acknowledged more affairs with foreigners: Reports"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.scmp.com/news/world/united-states-canada/article/3378237/nvidia-ceo-jensen-huang-admits-more-affairs-foreigners-us-hearing",
-  "title": "Nvidia CEO Jensen Huang acknowledged more affairs with foreigners: Reports"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.aljazeera.com/news/2026/12/16/jensen-huang-admits-to-yet-more-affairs-are-nvidias-troubles-mounting",
-  "title": "Jensen Huang admits to yet more affairs: Are Nvidia’s troubles mounting?"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.france24.com/en/americas/20261216-nvidia-ceo-jensen-huang-acknowledges-more-affairs-nyt",
-  "title": "Nvidia boss Huang admits to more affairs at closed-door hearing"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.nytimes.com/2026/12/15/us/politics/nvidia-chief-affairs-testimony.html",
-  "title": "Jensen Huang, Nvidia CEO, Admitted Sex With More Foreign Women, Prompting Concerns"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.theguardian.com/technology/2026/dec/16/nvidia-jensen-huang-admits-more-affairs-foreign-nationals-reports",
-  "title": "Nvidia’s Jensen Huang ‘admits to more affairs with foreign nationals’"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.theguardian.com/world/2026/dec/16/french-far-right-tribute-holocaust-survivor-ginette-kolinka",
-  "title": "Anger after French far-right party says it will attend tribute to Holocaust survivor"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.france24.com/en/france/20261216-french-far-right-party-to-attend-holocaust-survivor-s-tribute-defying-family-s-wishes",
-  "title": "Anger after French far-right party says it will attend tribute to Holocaust survivor"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.nytimes.com/2026/12/16/world/europe/russia-ukraine-prisoner-swap-witkoff-kushner-belarus.html",
-  "title": "Trump’s Envoys, Witkoff and Kushner, Observe Russia-Ukraine Prisoner Swap"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.bbc.co.uk/news/articles/cwdr18prkzj2o",
-  "title": "Trump’s Envoys, Witkoff and Kushner, Observe Russia-Ukraine Prisoner Swap"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.bbc.co.uk/news/articles/cqkgr5yeze9po",
-  "title": "Trump closes G20 summit saying Putin wants a deal, but Zelensky does not"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://thanhnien.vn/vu-no-mo-than-an-do-so-nguoi-chet-tang-hy-vong-cuu-nguoi-mat-tich-mong-manh-185261216143946929.htm",
-  "title": "Vụ nổ mỏ than Ấn Độ: số người chết tăng, hy vọng cứu người mất tích mong manh"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://tuoitre.vn/thu-tuong-le-minh-hung-du-hoi-nghi-tong-ket-nganh-nong-nghiep-va-moi-truong-100261216124628044.htm",
-  "title": "Thủ tướng Lê Minh Hưng dự hội nghị tổng kết ngành Nông nghiệp và Môi trường"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://thanhnien.vn/thu-noi-dia-vuot-du-toan-hon-1600-ti-dong-ca-mau-tuyen-duong-nguoi-nop-thue-185261216164609685.htm",
-  "title": "Thu nội địa vượt dự toán hơn 1.600 tỉ đồng, Cà Mau tuyên dương người nộp thuế"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://tuoitre.vn/doanh-nghiep-ngoai-quoc-doanh-nop-thue-vuot-55-du-toan-giup-thu-ngan-sach-ca-mau-but-pha-100261216160231151.htm",
-  "title": "Doanh nghiệp ngoài quốc doanh nộp thuế vượt 55% dự toán, giúp thu ngân sách Cà Mau bứt phá"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.bbc.co.uk/news/articles/ck1ewx698w3qo",
-  "title": "UK inflation rate holds steady as cheaper fuel offsets higher food costs"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://tuoitre.vn/ket-thuc-dam-phan-hiep-dinh-art-voi-my-go-bo-an-so-cho-doanh-nghiep-viet-nam-1002612161543464.htm",
-  "title": "Kết thúc đàm phán Hiệp định ART với Mỹ: Gỡ bỏ ẩn số cho doanh nghiệp Việt Nam"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://thanhnien.vn/cao-toc-nha-trang-cam-lam-lui-thoi-diem-tang-phi-den-162027-185261216131755324.htm",
-  "title": "Cao tốc Nha Trang - Cam Lâm lùi thời điểm tăng phí đến 1.6.2027"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.theguardian.com/society/2026/dec/16/deepfake-ai-slop-new-terms-british-sign-language",
-  "title": "‘Deepfake’ and ‘AI slop’ among new terms added to British Sign Language"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.bbc.co.uk/news/articles/c6kg7leedxvlo",
-  "title": "'Deepfake' among 100 new AI terms developed for BSL users"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://tuoitre.vn/nguoi-viet-tu-huan-luyen-ai-de-tra-cuu-luat-dat-dai-bao-hiem-100261216130126278.htm",
-  "title": "Người Việt tự huấn luyện AI để tra cứu luật đất đai, bảo hiểm"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://thanhnien.vn/trung-quoc-khoe-chip-nho-2d-giup-pha-vo-the-thong-tri-cua-dram-185261216012728749.htm",
-  "title": "Trung Quốc khoe chip nhớ 2D giúp phá vỡ thế thống trị của DRAM"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.theverge.com/ai-artificial-intelligence/1057060/google-gemini-mac-computer-use-free",
-  "title": "Gemini’s computer use is now free on Mac"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.cnbc.com/2026/12/15/open-ai-altman-brockman-ai-regulation.html",
-  "title": "OpenAI's Altman, Brockman try to shape DC's AI regulation push"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.france24.com/en/asia-pacific/20261216-australian-woolworths-says-cyberattack-hit-online-shopping-won-t-be-fixed-until-2027",
-  "title": "Australian Woolworths says cyberattack-hit online shopping won’t be fixed until 2027"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.bbc.co.uk/news/articles/c804w0xqr0dqo",
-  "title": "Australian retail giant Woolworths says hacked websites will be down until next year"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://thehackernews.com/2026/12/24-year-old-oracle24shell-database-flaw.html",
-  "title": "24-Year-Old Oracle24Shell Database Flaw Lets Attackers Run Server Commands Without a Login"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.securityweek.com/critical-vmware-vcenter-flaw-exploited-in-ai-assisted-attack",
-  "title": "Critical VMware vCenter Flaw Exploited in AI-Assisted Attack"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.bbc.co.uk/news/articles/c6gm30dg29rlo",
-  "title": "The Range, Wilko and Homebase warn customer data accessed in latest cyber breach"
- },
- {
-  "date": "2026-12-16T12:17:38+00:00",
-  "link": "https://www.securityweek.com/governors-of-missouri-and-virginia-announce-actions-over-cyberattacks-on-unemployment-systems",
-  "title": "Governors of Missouri and Virginia Announce Actions Over Cyberattacks on Unemployment Systems"
- },
- {
   "date": "2026-12-17T05:40:06+00:00",
   "link": "https://thanhnien.vn/canh-sat-california-thu-hoi-luong-chip-nvidia-bi-danh-cap-tri-gia-200-trieu-usd-185261217100344428.htm",
   "title": "Cảnh sát California thu hồi lượng chip Nvidia bị đánh cắp trị giá 200 triệu USD"
@@ -4498,5 +4223,130 @@
   "date": "2026-12-30T07:16:46+00:00",
   "link": "https://www.scmp.com/tech/policy/article/3379785/china-races-contain-widening-ai-cyberattacks-businesses-struggle-keep-pace",
   "title": "China races to contain widening AI cyberattacks as businesses struggle to keep pace"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.channelnewsasia.com/world/russia-ukraine-prisoner-swap-us-brokered-6743301",
+  "title": "Russia, Ukraine swap 350 POWs each in US-brokered exchange: Moscow"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.france24.com/en/europe/20261230-russia-and-ukraine-swap-350-pows-each-ahead-brief-new-year-ceasefire",
+  "title": "Russia and Ukraine swap 350 POWs each ahead of brief New Year ceasefire"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.nytimes.com/2026/12/30/world/europe/philomena-lee-dead-ireland-adoption.html",
+  "title": "Philomena Lee, Who Helped Drive a Reckoning Over Ireland’s Forced Adoptions, Dies at 93"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.bbc.co.uk/news/articles/cme33450xl04o",
+  "title": "Judi Dench pays tribute to 'remarkable' adoption rights campaigner Philomena Lee"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.theguardian.com/society/2026/dec/30/philomena-lee-whose-search-for-her-son-inspired-oscar-nominated-film-dies-aged-93",
+  "title": "Philomena Lee, whose search for her son inspired Oscar-nominated film, dies aged 93"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://thanhnien.vn/tho-nhi-ky-noi-da-chuyen-toan-bo-he-thong-s-400-cua-nga-di-noi-khac-185261230194309306.htm",
+  "title": "Thổ Nhĩ Kỳ nói đã chuyển toàn bộ hệ thống S-400 của Nga đi nơi khác"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://thanhnien.vn/hai-nuoc-nato-dong-loat-mua-radar-moi-tang-cuong-giam-sat-khong-phan-1852612301529292.htm",
+  "title": "Hai nước NATO đồng loạt mua radar mới tăng cường giám sát không phận"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://tuoitre.vn/5-thu-truong-bo-ngoai-giao-duoc-bo-nhiem-lam-dai-su-truong-co-quan-dai-dien-100261230192714025.htm",
+  "title": "5 Thứ trưởng Bộ Ngoại giao được bổ nhiệm làm Đại sứ, Trưởng cơ quan đại diện"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.bbc.co.uk/news/articles/c68jj04n48meo",
+  "title": "Boss of Gucci owner apologises after saying they 'milk' big spenders like cows"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.theguardian.com/business/2026/dec/30/boss-of-gucci-owner-kering-top-customers-milk-like-cows-in-leaked-video",
+  "title": "Boss of Gucci owner says top customers are ‘milked like cows’ in leaked video"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://thanhnien.vn/thi-truong-tai-san-ma-hoa-se-hoat-dong-vao-dau-nam-2027-185261230180556642.htm",
+  "title": "Thị trường tài sản mã hóa sẽ hoạt động vào đầu năm 2027"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://tuoitre.vn/mot-ca-nhan-dung-11-tai-khoan-thao-tung-co-phieu-tap-doan-thanh-nam-bi-phat-15-ti-dong-100261230192854807.htm",
+  "title": "Một cá nhân dùng 11 tài khoản thao túng cổ phiếu Tập đoàn Thành Nam, bị phạt 1,5 tỉ đồng"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://tuoitre.vn/them-lanh-dao-xin-tu-nhiem-pnj-tinh-thu-gon-hoi-dong-quan-tri-con-5-nguoi-100261230193646287.htm",
+  "title": "Thêm lãnh đạo xin từ nhiệm, PNJ tính thu gọn hội đồng quản trị còn 5 người"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://thanhnien.vn/he-thong-trao-doi-thong-tin-tu-dong-ve-thue-du-kien-van-hanh-vao-ngay-132027-185261230184313995.htm",
+  "title": "Hệ thống trao đổi thông tin tự động về thuế dự kiến vận hành vào ngày 1.3.2027"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.nytimes.com/2026/12/30/technology/snapchat-child-safety-claims-penalties.html",
+  "title": "Snap Will Pay $350 Million and Change Snapchat App Over Social Media Addiction Claims"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://tuoitre.vn/ai-tu-xay-mo-hinh-hoc-may-giup-nhom-khoa-hoc-dan-dau-cuoc-thi-vu-tru-hoc-quoc-te-100261230120501112.htm",
+  "title": "AI tự xây mô hình học máy, giúp nhóm khoa học dẫn đầu cuộc thi vũ trụ học quốc tế"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://tuoitre.vn/bo-khoa-hoc-va-cong-nghe-cong-bo-giai-phap-tai-chinh-cho-doanh-nghiep-doi-moi-cong-nghe-100261230114530866.htm",
+  "title": "Bộ Khoa học và Công nghệ công bố giải pháp tài chính cho doanh nghiệp đổi mới công nghệ"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.theverge.com/tech/1063485/google-pixel-ai-removes-camera-coach-feature",
+  "title": "Google pulls yet another Pixel AI feature that it hyped at launch"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://thanhnien.vn/dien-thoai-dau-tien-su-dung-cam-bien-camera-200-mp-moi-cua-samsung-185261230144909899.htm",
+  "title": "Điện thoại đầu tiên sử dụng cảm biến camera 200 MP mới của Samsung?"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.theverge.com/tech/1063534/google-gemini-hydrogen-carbon-ai-code-theft-fbi",
+  "title": "Google’s Gemini AI code breach is being investigated by the FBI"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://thanhnien.vn/google-vua-bi-hack-muc-do-nghiem-trong-den-dau-185261230152911945.htm",
+  "title": "Google vừa bị hack, mức độ nghiêm trọng đến đâu?"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.securityweek.com/oscar-health-data-breach-impacts-8-1-million-people",
+  "title": "Oscar Health Data Breaches Impact 8.1 Million People"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://thehackernews.com/2026/12/thousands-of-iphones-infected-with.html",
+  "title": "Thousands of iPhones Infected With Malware That Reads C2 Addresses Hidden in Brand Logos"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.securityweek.com/wyoming-becomes-fourth-state-to-declare-cyber-emergency-in-december",
+  "title": "Wyoming Becomes Fourth State to Declare Cyber Emergency in December"
+ },
+ {
+  "date": "2026-12-30T14:59:45+00:00",
+  "link": "https://www.securityweek.com/critical-bytedance-ai-agent-vulnerability-exploited-in-attacks",
+  "title": "Critical ByteDance AI Agent Vulnerability Exploited in Attacks"
  }
 ]
